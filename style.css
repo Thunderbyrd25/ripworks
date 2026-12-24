@@ -85,3 +85,10 @@ dialog{background:var(--deep);color:var(--ink);border:0;border-radius:14px;paddi
 #tbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 20px}#tbar small{color:var(--soft)}#tbar .autos{display:flex;flex-wrap:wrap;align-items:center;gap:6px}#tbar .autos b{margin-right:2px}#tbar .autos button{padding:6px 10px}#tbar .autos button.on{background:var(--gold);color:#222;font-weight:800}#buyAll:not(.can){opacity:.6}
 
 .detail .real{margin-top:12px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}.detail .tcg{display:inline-block;padding:8px 14px;border-radius:10px;border:2px solid var(--soft);color:inherit;text-decoration:none;font-weight:700}.detail .tcg:hover{border-color:var(--gold)}.detail .real small{color:var(--soft)}
+
+#league,#team{background:var(--deep);border-radius:16px;padding:18px 22px;margin-top:22px}#league:empty,#team:empty{display:none}#league .soft,#team .soft,.pro .soft{color:var(--soft);font-size:14px}
+.lgHead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 20px;align-items:flex-start}.lgPrize{background:#1b5a64;border-radius:12px;padding:10px 14px;display:grid}.lgPrize b{font-size:20px;color:var(--gold)}
+.stand{list-style:none;margin:12px 0;padding:0;display:grid;gap:4px}.stand li{display:grid;grid-template-columns:2em 1fr auto;gap:10px;padding:6px 12px;border-radius:8px;background:#1b5a64}.stand li em{font-style:normal;font-weight:700}
+.stand li.up{box-shadow:inset 4px 0 0 #6fc3a2}.stand li.down{box-shadow:inset 4px 0 0 #ff4f7b}.stand li.me{background:var(--gold);color:#2a1a00}.stand li.me b,.stand li.me em{color:#2a1a00}
+.pros{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin:10px 0}.pro{background:#1b5a64;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}.pro .bar{width:100%}.pro button{margin-top:auto;align-self:flex-start}.pro h3{font-size:19px}.pro p{margin:0}.pro.you{box-shadow:inset 0 0 0 2px var(--gold)}.pro.fa{box-shadow:inset 0 0 0 2px #4f838b}
+.hof{display:flex;flex-wrap:wrap;gap:8px 18px}#live h2 small{font-size:15px;color:var(--soft);margin-left:6px}
