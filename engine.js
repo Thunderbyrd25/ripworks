@@ -48,6 +48,14 @@ const TREE = [
 const SPARE = [10, 30, 90, 270, 810]; // spare copies one trade costs, by the tier of the card it gets
 const NODE = Object.fromEntries(TREE.map(n => [n.id, n]));
 const PRESTIGE = { sell: { n: 'Loyal regulars', d: '+50% sale prices', cost: 1 }, luck: { n: 'Lucky charm', d: '+20% luck', cost: 1 }, speed: { n: 'Veteran crew', d: '+25% crew speed', cost: 1 }, cash: { n: 'Rainy day fund', d: 'Start each rotation with ten times more cash', cost: 1, max: 8 }, away: { n: 'Trusted friend', d: 'Collect 4 more hours while away', cost: 2, max: 4 }, gem: { n: 'Gem magnet', d: '+50% gems', cost: 3 } };
+// franchise: a second layer above rotation. Opening a new location pays charters and starts the shop over, apart from the binder and what lasts forever
+const FRANCHISE = { brand: { n: 'Brand name', d: 'Doubles sale prices', cost: 1 }, lucky: { n: 'Lucky charter', d: '+30% luck', cost: 1 }, train: { n: 'Training program', d: '+50% crew speed', cost: 1 },
+  rooms: { n: 'Same floor plan', d: 'Every room you opened stays open at each new location', cost: 3, max: 1 }, acct: { n: 'Old contacts', d: 'Keep one more distributor tier in every game', cost: 2, max: 5 },
+  seed: { n: 'Seed money', d: 'Start each location with a thousand times more cash', cost: 1, max: 6 }, staff: { n: 'Transfer staff', d: 'Start each location with 5 more crew', cost: 1, max: 10 },
+  broker: { n: 'Ticket broker', d: '+25% tickets from every rotation', cost: 2 }, scout: { n: 'Talent scouts', d: 'Your deck skill carries over to each new location', cost: 4, max: 1 } };
+const LOCS = { tokyo: ['Tokyo', 'Japanese cards sell for three times as much'], vegas: ['Las Vegas', 'Golden packs show up three times as often, and paydays are doubled'], london: ['London', 'Classic and older sets cost half as much to unlock'],
+  seattle: ['Seattle', 'Decks are twice as strong, and good finishes pay one more promo'], kiosk: ['Mall kiosk', 'Hand rips are three times as fast'], online: ['Online store', 'Stores you supply pay five times as much'],
+  hub: ['Grading hub', 'Perfect 10s are twice as likely'], outlet: ['Outlet', 'Hiring costs half as much'] };
 const SEASONS = { foil: ['Foil season', 'Foil packs have twice the luck'], bulk: ['Budget season', 'Bulk and uncommon cards sell for five times more'], grade: ['Slab season', 'Perfect 10s are twice as likely'], gold: ['Gold season', 'Golden packs show up twice as often'], crew: ['Hiring season', 'Hiring costs 40% less'], binder: ['Collector season', 'Collector points are doubled'], hits: ['Whale season', 'Ultra and better cards sell for double'], play: ['Championship season', 'Your deck is 50% stronger'] };
 const JOBS = { rip: { n: 'Ripping', need: 'hire' }, rec: { n: 'Recycling', need: 'recycle' }, play: { n: 'Playtesting', need: 'play' }, grade: { n: 'Grading', need: 'grade' }, hunt: { n: 'Hunting', need: 'hunt' } }, JK = Object.keys(JOBS);
 const HOT = { rush: ['Rush hour', 'Crew works 7 times faster'], fever: ['Lucky streak', '4 times luck'], payday: ['Big spender', ''], hit: ['Guaranteed hit', ''] };
@@ -80,11 +88,13 @@ const big = v => v >= 1e6 ? (v >= 1e9 ? v / 1e9 + ' billion' : v / 1e6 + ' milli
 [10, 100, 1000, 1e4, 1e5].forEach((v, i) => ach('Grading', 'ten' + i, ['Gem mint', 'Slab stack', 'Pop report', 'Ten thousand tens', 'Perfect forever'][i], `Get ${big(v)} perfect 10s`, s => s.tens, v));
 [1, 10, 50, 200].forEach((v, i) => ach('Grading', 'hu' + i, ['Bounty', 'Tracker', 'Bloodhound', 'Card finder general'][i], `Hunt down ${v} ${v === 1 ? 'card' : 'cards'}`, s => s.hunted, v));
 [10, 100, 1000, 1e4].forEach((v, i) => ach('Luck', 'gp' + i, ['Gold digger', 'Gold rush', 'Midas', 'Golden age'][i], `Catch ${big(v)} golden packs`, s => s.caught, v));
-[1, 5, 10, 25, 50, 100].forEach((v, i) => ach('Seasons', 'rot' + i, ['New season', 'Five seasons', 'Ten seasons', 'Quarter century', 'Fifty seasons', 'A hundred seasons'][i], `Rotate ${v} ${v === 1 ? 'time' : 'times'}`, s => s.rot, v));
+[1, 5, 10, 25, 50, 100].forEach((v, i) => ach('Seasons', 'rot' + i, ['New season', 'Five seasons', 'Ten seasons', 'Quarter century', 'Fifty seasons', 'A hundred seasons'][i], `Rotate ${v} ${v === 1 ? 'time' : 'times'}`, s => s.rotAll, v));
 [1, 3, 5, 10, 15].forEach((v, i) => ach('Crowns', 'cr' + i, ['Crowned', 'Three crowns', 'Five crowns', 'Ten crowns', 'Every crown'][i], `Own ${v} crown ${v === 1 ? 'card' : 'cards'}`, () => crowns(), v));
 [['2010', 'Retro'], ['2005', 'Old school'], ['2000', 'Last century'], ['1997', 'The early days']].forEach(([y, nm], i) => ach('History', 'old' + i, nm, `Complete a set released before ${y}`, () => doneBefore(y), 1));
 [25, 100, 250, 500, 1000].forEach((v, i) => ach('Mastery', 'ml' + i, ['Apprentice', 'Journeyman', 'Veteran', 'Grandmaster', 'Mastery itself'][i], `Reach ${v} mastery levels across all games`, () => mtotal(), v));
 MPERKS.forEach(([L, nm], i) => ach('Mastery', 'mp' + i, `${nm} of one`, `Get one game to mastery level ${L}`, () => mtop(), L));
+[1, 3, 10, 25].forEach((v, i) => ach('Franchise', 'fr' + i, ['Second location', 'Small chain', 'Ten locations', 'Empire'][i], `Open ${v} new ${v === 1 ? 'location' : 'locations'}`, s => s.fr, v));
+[10, 50, 250].forEach((v, i) => ach('Franchise', 'ch' + i, ['Charter member', 'Board of directors', 'Chairman'][i], `Earn ${v} charters`, s => s.chAll, v));
 [100, 1000, 1e4].forEach((v, i) => ach('Trading', 'tr' + i, ['Trade night regular', 'Wheeler-dealer', 'Market maker'][i], `Trade for ${big(v)} cards`, s => s.traded, v));
 [1, 10, 100].forEach((v, i) => ach('Trading', 'sg' + i, ['Off the counter', 'Regular customer', 'Singles fiend'][i], `Buy ${v} ${v === 1 ? 'single' : 'singles'}`, s => s.bought || 0, v));
 const ACHI = Object.fromEntries(ACH.map(a => [a.id, a]));
@@ -104,7 +114,7 @@ function loadGame(g, data, words) { if (words) for (const [, cs] of data) for (c
 }
 const loaded = g => GS[g].every(s => s.cards);
 const img = (c, big) => String(c.img).startsWith('https') ? c.img : c.img ? `https://www.cardrush-dm.jp/data/cardrush-dm/_/${c.img}.jpg` : `https://tcgplayer-cdn.tcgplayer.com/product/${c.id}_${big ? 'in_1000x1000' : '200w'}.jpg`;
-const fresh = () => ({ v: 3, cash: 0, life: 0, tix: 0, tixAll: 0, perk: {}, tree: {}, games: [], sets: {}, acct: {}, rip: 'auto', ripG: -1, own: {}, ms: {}, cp: 0, crew: 0, job: { rip: 0, rec: 0, play: 0, grade: 0, hunt: 0 }, balance: false, routes: 0, bulk: 0, foil: 0, raw: 0, rawV: 0, gems: 0, target: 0, lead: 0, shown: [], season: null, skill: {}, titles: {}, lucky: {}, ach: {}, mx: {}, mlv: {}, events: [], again: [], traded: 0, wins: 0, boxes: 0,
+const fresh = () => ({ v: 3, cash: 0, life: 0, tix: 0, tixAll: 0, perk: {}, tree: {}, games: [], sets: {}, acct: {}, rip: 'auto', ripG: -1, own: {}, ms: {}, cp: 0, crew: 0, job: { rip: 0, rec: 0, play: 0, grade: 0, hunt: 0 }, balance: false, routes: 0, bulk: 0, foil: 0, raw: 0, rawV: 0, gems: 0, target: 0, lead: 0, shown: [], season: null, skill: {}, titles: {}, lucky: {}, ach: {}, fr: 0, ch: 0, chAll: 0, fperk: {}, loc: null, rotAll: 0, mx: {}, mlv: {}, events: [], again: [], traded: 0, wins: 0, boxes: 0,
   hand: 0, cd: 0, rolls: 0, foils: 0, tens: 0, hunted: 0, caught: 0, rot: 0, bestTier: -1, goal: 0, pulls: [], rush: 0, fever: 0, hotAt: 60, hot: null, rc: 0, rr: 0, played: 0, won: false, mute: false, news: 3, at: Date.now() });
 function begin(save) { // every licensed game must be loaded first
   const f = fresh(); let s = save; const old = s && s.v < 3;
@@ -112,7 +122,7 @@ function begin(save) { // every licensed game must be loaded first
   S = Object.assign(f, s || {}); S.v = 3; S.job = Object.assign({ rip: 0, rec: 0, play: 0, grade: 0, hunt: 0 }, S.job); S.shown = S.shown.filter(id => byId.has(id)); S.pulls = S.pulls.filter(p => byId.has(p[0])); if (S.target && !byId.has(S.target)) S.target = 0;
   if (!Array.isArray(S.events)) S.events = []; if (S.event) S.events.push(S.event); delete S.event; if (s && !s.lucky) S.lucky = Object.fromEntries(Object.keys(S.titles).map(k => [k, 1])); if (!Array.isArray(S.again) || typeof S.again[0] === 'number') S.again = S.again && S.again.length ? [S.again] : []; // saves from before the pro team had one event and one repeat
   for (const k in S.sets) if (!byKey.has(k) || byKey.get(k).kind) delete S.sets[k]; if (!['auto', 'best', 'mix'].includes(S.rip) && !S.sets[S.rip]) S.rip = 'auto'; for (const g of S.games) if (!GS[g].some(s => S.sets[s.k])) S.sets[firstSet(g).k] = 1;
-  evs = []; win = { cash: 0, rolls: 0, t: 0 }; qt = slow = 0; dirty(); recount(); if (s && !s.mx) for (const g of S.games) S.mx[g] = perGame[g] * 5; for (const g in S.mx) S.mlv[g] = mlvOf(S.mx[g]); if (old) { for (const x of SETS) miles(x, true); evs = []; } return S;
+  evs = []; win = { cash: 0, rolls: 0, t: 0 }; qt = slow = 0; dirty(); recount(); if (s && s.rotAll == null) S.rotAll = S.rot || 0; if (s && !s.mx) for (const g of S.games) S.mx[g] = perGame[g] * 5; for (const g in S.mx) S.mlv[g] = mlvOf(S.mx[g]); if (old) { for (const x of SETS) miles(x, true); evs = []; } return S;
 }
 const tierN = Array(8).fill(0), atLeast = t => tierN.slice(t).reduce((a, b) => a + b, 0); // different cards owned, by tier
 function recount() { starC.length = 0; uq = 0; tierN.fill(0); perGame = GAMES.map(() => 0); for (const x of SETS) { x.have = x.copies = 0; x.want = undefined; } for (const id in S.own) { const c = byId.get(+id); if (c) { uq++; perGame[c.g]++; c.s.have++; c.s.copies += S.own[id]; tierN[c.t]++; } } nsets = Object.keys(S.sets).length; }
@@ -122,15 +132,16 @@ const acct = g => S.acct[g] || 0, topAcct = () => Math.max(0, ...Object.values(S
 const gmDone = g => GS[g].reduce((a, s) => a + ((S.ms[s.k] || 0) >= 3 ? 1 : 0), 0), starNeed = (g, i) => Math.max(i + 1, Math.ceil(GS[g].length * STARS[i])), starC = [], stars = g => { if (starC[g] >= 0) return starC[g]; const d = gmDone(g); let n = 0; while (n < 5 && d >= starNeed(g, n)) n++; return starC[g] = n; };
 const mlv = g => S.mlv[g] || 0, mtotal = () => { let n = 0; for (const g in S.mlv) n += S.mlv[g]; return n; }, mtop = () => Math.max(0, ...Object.values(S.mlv)), nach = () => Object.keys(S.ach).length;
 const doneBefore = y => { let n = 0; for (const k in S.ms) if (S.ms[k] >= 4) { const s = byKey.get(k); if (s && s.date && s.date < y) n++; } return n; };
+const fp = k => S.fperk[k] || 0, at = k => S.loc === k, jp = s => /japanese/i.test(s.n) || s.g === 7 || s.g === 8 || s.g === 10; // charter perks, the location, Japanese sets (Duel Masters, Union Arena and Weiss Schwarz are Japanese games)
 const lv = k => S.tree[k] || 0, has = k => lv(k) > 0, pk = k => S.perk[k] || 0;
 const showBonus = c => PERKS[GAMES[c.g].k][1] * .5 * (c.t + 1);
 function mod() {
   if (md) return md; const f = {}; const add = (k, v) => f[k] = (f[k] || 0) + v; for (const n of TREE) if (lv(n.id)) for (const k in n.fx) add(k, n.fx[k] * lv(n.id));
   const b = k => 1 + (f[k] || 0), g = {}; for (const i of S.games) { const k = GAMES[i].k; g[k] = (g[k] || 0) + stars(i) * PERKS[k][1] * (mlv(i) >= 75 ? 2 : 1); } for (const id of S.shown) { const c = byId.get(id), k = GAMES[c.g].k; g[k] = (g[k] || 0) + showBonus(c); }
   const p = k => 1 + (g[k] || 0), se = k => S.season === k, bind = .03 * Math.sqrt(uq) * b('binder'), tro = 1 + .03 * Object.keys(S.lucky).length;
-  return md = { sell: b('sell') * p('sell') * (1 + .5 * pk('sell')) * (1 + bind) * (1 + .05 * S.tixAll) * (1 + (has('chain') ? Math.min(.5, .01 * S.routes) : 0)) * (1 + MBONUS * mtotal()) * (1 + ABONUS * nach()), bind, luck: b('luck') * p('luck') * tro * (1 + .2 * pk('luck')) * (S.fever > 0 ? 4 : 1), speed: b('speed') * p('speed') * (1 + .25 * pk('speed')) * (S.rush > 0 ? 7 : 1),
-    pack: (5 + (f.pack || 0)) * (has('twin') ? 2 : 1), team: 1 + (f.team || 0), trades: has('trade') ? .1 * Math.pow(2, f.swap || 0) : 0, boost: 30, handT: 2.4 / (b('hand') * p('hand')), foil: 3 * b('foil') * p('foil') * (se('foil') ? 2 : 1), rec: b('rec'), gspd: b('gspd'), gradeval: b('gradeval') * p('gradeval'), ten: Math.min(.75, (.1 + (f.ten || 0) + (g.ten || 0)) * (se('grade') ? 2 : 1)), hunt: b('hunt'), haggle: 1 - (f.haggle || 0),
-    cheap: Math.max(.2, (1 - (f.cheap || 0)) * (1 - Math.min(.6, g.cheap || 0)) * (se('crew') ? .6 : 1)), hot: b('hot') * (se('gold') ? 2 : 1), away: .5 + (f.away || 0), slots: has('display') ? 3 + (f.slots || 0) : 0, gem: 1 + .5 * pk('gem'), cp: b('cp') * (se('binder') ? 2 : 1), route: b('route'), terms: 1 - (f.terms || 0), deck: b('deck') * (se('play') ? 1.5 : 1), promo: f.promo || 0 };
+  return md = { sell: b('sell') * p('sell') * (1 + .5 * pk('sell')) * (1 + bind) * (1 + .05 * S.tixAll) * (1 + (has('chain') ? Math.min(.5, .01 * S.routes) : 0)) * (1 + MBONUS * mtotal()) * (1 + ABONUS * nach()) * (1 + .02 * S.chAll) * Math.pow(2, fp('brand')), bind, luck: b('luck') * p('luck') * tro * (1 + .3 * fp('lucky')) * (1 + .2 * pk('luck')) * (S.fever > 0 ? 4 : 1), speed: b('speed') * p('speed') * (1 + .25 * pk('speed')) * (1 + .5 * fp('train')) * (S.rush > 0 ? 7 : 1),
+    pack: (5 + (f.pack || 0)) * (has('twin') ? 2 : 1), team: 1 + (f.team || 0), trades: has('trade') ? .1 * Math.pow(2, f.swap || 0) : 0, boost: 30, handT: 2.4 / (b('hand') * p('hand') * (at('kiosk') ? 3 : 1)), foil: 3 * b('foil') * p('foil') * (se('foil') ? 2 : 1), rec: b('rec'), gspd: b('gspd'), gradeval: b('gradeval') * p('gradeval'), ten: Math.min(.75, (.1 + (f.ten || 0) + (g.ten || 0)) * (se('grade') ? 2 : 1) * (at('hub') ? 2 : 1)), hunt: b('hunt'), haggle: 1 - (f.haggle || 0),
+    cheap: Math.max(.1, (at('outlet') ? .5 : 1) * (1 - (f.cheap || 0)) * (1 - Math.min(.6, g.cheap || 0)) * (se('crew') ? .6 : 1)), hot: b('hot') * (se('gold') ? 2 : 1) * (at('vegas') ? 3 : 1), away: .5 + (f.away || 0), slots: has('display') ? 3 + (f.slots || 0) : 0, gem: 1 + .5 * pk('gem'), cp: b('cp') * (se('binder') ? 2 : 1), route: b('route') * (at('online') ? 5 : 1), terms: 1 - (f.terms || 0), deck: b('deck') * (se('play') ? 1.5 : 1) * (at('seattle') ? 2 : 1), promo: (f.promo || 0) + (at('seattle') ? 1 : 0) };
 }
 const dirty = () => { md = mineC = null; picked = best = null; };
 // --- rolling
@@ -149,7 +160,7 @@ function ripSet() { // which set is being ripped right now
   if (byKey.has(S.rip) && S.sets[S.rip]) return byKey.get(S.rip); if (S.rip === 'best') return bestSet(); const L = mine(); if (S.rip === 'mix') return L[Math.random() * L.length | 0];
   if (picked && pickT > S.played) return picked; pickT = S.played + 20; const O = L.filter(s => (S.ms[s.k] || 0) < 3); return picked = O.length ? O.sort((a, b) => a.t - b.t || b.have / b.size - a.have / a.size)[0] : bestSet(); // fill the binder: closest to done first
 }
-const worth = c => c.p * mod().sell * (S.season === 'bulk' && c.t < 2 ? 5 : S.season === 'hits' && c.t > 3 ? 2 : 1);
+const worth = c => c.p * mod().sell * (S.season === 'bulk' && c.t < 2 ? 5 : S.season === 'hits' && c.t > 3 ? 2 : 1) * (S.loc === 'tokyo' && jp(c.s) ? 3 : 1);
 function miles(s, quiet) { const f = s.have / s.size; let m = S.ms[s.k] || 0; while (m < 4 && f >= MILE[m]) { S.cp += MILEPTS[m] * (s.t + 1) * mod().cp; m++; S.ms[s.k] = m; starC[s.g] = -1; md = null; if (m === 3) picked = null; if (!quiet && (m === 2 || m === 4)) evs.push({ e: 'mile', s, m }); } }
 function log(c, w = 1, quiet, free) { // add w copies of a card
   const isNew = !S.own[c.id]; S.own[c.id] = (S.own[c.id] || 0) + w; c.s.copies += w; if (isNew && c.s.want === c) c.s.want = undefined; if (!free) { S.rolls += w; S.bulk += w; if (c.t >= 2) { S.raw += w; S.rawV += c.p * w; } }
@@ -172,7 +183,7 @@ function handRip(min = 0) { // one pack, shown card by card
 }
 // --- distributor
 const taper = (g, n, at, late) => Math.pow(g, Math.max(0, Math.min(n, at))) * Math.pow(late, Math.max(0, n - at)); // steep growth that eases off late, so the ending stays in reach
-const tierCost = (ev, t) => nice(Math.max(15, ev * TUNE.S0 * Math.pow(TUNE.S, Math.pow(t, TUNE.Q)) * (1 + nsets * .1) * mod().terms)), setCost = s => mlv(s.g) >= 25 ? nice(tierCost(setEV(s), s.t) * .75) : tierCost(setEV(s), s.t);
+const tierCost = (ev, t) => nice(Math.max(15, ev * TUNE.S0 * Math.pow(TUNE.S, Math.pow(t, TUNE.Q)) * (1 + nsets * .1) * mod().terms)), setCost = s => { const m = (mlv(s.g) >= 25 ? .75 : 1) * (at('london') && s.t >= 3 ? .5 : 1); return m < 1 ? nice(tierCost(setEV(s), s.t) * m) : tierCost(setEV(s), s.t); };
 const canSet = s => s.kind === 0 && !S.sets[s.k] && S.games.includes(s.g) && s.t <= acct(s.g);
 function buySet(k) { const s = byKey.get(k); if (!s || !canSet(s) || !pay(setCost(s))) return false; S.sets[k] = 1; nsets++; dirty(); return true; }
 function acctNeed(g) { // what the distributor wants before the next account level
@@ -251,7 +262,7 @@ function tick(dt) {
 function grab() { // catch the golden pack
   if (!S.hot) return null; S.hot = null; S.caught++; const ks = S.crew ? ['rush', 'fever', 'payday', 'hit'] : ['fever', 'payday', 'hit'], len = mod().boost; let first = null;
   for (let i = has('hour') ? 2 : 1; i > 0; i--) { const k = ks.splice(Math.random() * ks.length | 0, 1)[0], e = { e: 'gold', k, len }; // golden hour: two different boosts
-    if (k === 'rush' || k === 'fever') { S[k] = Math.max(S[k], len); md = null; } else if (k === 'payday') { e.v = Math.max(100, S.rc * 180); S.cash += e.v; S.life += e.v; } else e.r = handRip(4); evs.push(e); first = first || e; }
+    if (k === 'rush' || k === 'fever') { S[k] = Math.max(S[k], len); md = null; } else if (k === 'payday') { e.v = Math.max(100, S.rc * 180) * (at('vegas') ? 2 : 1); S.cash += e.v; S.life += e.v; } else e.r = handRip(4); evs.push(e); first = first || e; }
   return first;
 }
 // --- spending
@@ -267,11 +278,24 @@ function buyLic(g) { // its cards must be loaded before this
 const buyPerk = k => (!PRESTIGE[k].max || pk(k) < PRESTIGE[k].max) && S.tix >= perkCost(k) && (S.tix -= perkCost(k), S.perk[k] = pk(k) + 1, dirty(), true);
 function show(id) { const i = S.shown.indexOf(id); if (i >= 0) S.shown.splice(i, 1); else if (S.own[id] && S.shown.length < mod().slots) S.shown.push(id); else return false; dirty(); return true; }
 function aim(id) { if (id === S.target || (id && !reach(byId.get(id).s))) return false; S.gems += S.lead; S.lead = 0; S.target = id; share(); return true; }
-const tixBase = () => TUNE.T * taper(TUNE.R, S.rot, 1, TUNE.Y), tixGain = () => Math.floor(Math.pow(S.life / tixBase(), TUNE.E)), tixNext = () => tixBase() * Math.pow(tixGain() + 1, 1 / TUNE.E);
+const tixBase = () => TUNE.T * taper(TUNE.R, S.rot, 1, TUNE.Y), tixMul = () => 1 + .25 * fp('broker'), tixGain = () => Math.floor(Math.pow(S.life / tixBase(), TUNE.E) * tixMul() + 1e-9), tixNext = () => tixBase() * Math.pow((tixGain() + 1) / tixMul(), 1 / TUNE.E);
 const offers = () => Object.keys(SEASONS).filter(k => k !== S.season).sort((a, b) => ((a.charCodeAt(0) * 7 + a.length * 13 + S.rot * 31) % 17) - ((b.charCodeAt(0) * 7 + b.length * 13 + S.rot * 31) % 17)).slice(0, 3);
 function rotate(season) { // cash and number upgrades go; rooms, sets, accounts, licences, binder, titles, gems and half the crew stay
-  const g = tixGain(); if (g < 1) return 0; S.tix += g; S.tixAll += g; S.rot++; S.life = 0; S.season = season; for (const n of TREE) if (!n.keep) delete S.tree[n.id]; S.tree.open = 1; S.crew = Math.ceil(S.crew / 2); S.routes = Math.ceil(S.routes / 2); let l = S.crew; for (const j of JK) if (j !== 'rip') { S.job[j] = Math.min(l, Math.floor(S.job[j] / 2)); l -= S.job[j]; } S.job.rip = l;
+  const g = tixGain(); if (g < 1) return 0; S.tix += g; S.tixAll += g; S.rot++; S.rotAll++; S.life = 0; S.season = season; for (const n of TREE) if (!n.keep) delete S.tree[n.id]; S.tree.open = 1; S.crew = Math.ceil(S.crew / 2); S.routes = Math.ceil(S.routes / 2); let l = S.crew; for (const j of JK) if (j !== 'rip') { S.job[j] = Math.min(l, Math.floor(S.job[j] / 2)); l -= S.job[j]; } S.job.rip = l;
   S.cash = 100 * Math.pow(10, pk('cash')); S.bulk = S.foil = S.raw = S.rawV = 0; S.rush = S.fever = 0; S.rc = S.rr = 0; S.events = []; win = { cash: 0, rolls: 0, t: 0 }; dirty(); share(); return g;
+}
+// --- franchise
+const chGain = () => topAcct() < 5 ? 0 : Math.max(1, Math.floor(Math.sqrt((S.tixAll + tixGain()) / 20))); // needs a Legendary account; grows with the tickets earned at this location
+const fperkCost = k => FRANCHISE[k].cost * (fp(k) + 1), buyFperk = k => (!FRANCHISE[k].max || fp(k) < FRANCHISE[k].max) && S.ch >= fperkCost(k) && (S.ch -= fperkCost(k), S.fperk[k] = fp(k) + 1, dirty(), true);
+const locOffers = () => Object.keys(LOCS).filter(k => k !== S.loc).sort((a, b) => ((a.charCodeAt(1) * 11 + S.fr * 37) % 19) - ((b.charCodeAt(1) * 11 + S.fr * 37) % 19)).slice(0, 3);
+function franchise(loc) { // a new location: the binder, mastery, achievements, crowns, gems, licences and charter perks stay; the shop starts over
+  const g = chGain(); if (g < 1 || !LOCS[loc]) return 0; S.ch += g; S.chAll += g; S.fr++; S.loc = loc;
+  S.tree = Object.assign({ open: 1 }, fp('rooms') ? Object.fromEntries(TREE.filter(n => n.keep && S.tree[n.id]).map(n => [n.id, S.tree[n.id]])) : {});
+  for (const k in S.acct) S.acct[k] = Math.min(S.acct[k], fp('acct')); S.sets = {}; for (const x of S.games) S.sets[firstSet(x).k] = 1; S.rip = 'auto';
+  S.tix = S.tixAll = S.rot = 0; S.perk = {}; S.season = null; S.life = 0; S.cash = 100 * Math.pow(1000, fp('seed')); S.gems += S.lead; S.lead = 0; S.target = 0;
+  S.crew = 5 * fp('staff'); S.job = { rip: S.crew, rec: 0, play: 0, grade: 0, hunt: 0 }; S.balance = false; S.routes = 0; if (!fp('rooms')) S.shown = [];
+  S.titles = {}; S.lucky = {}; if (!fp('scout')) S.skill = {}; S.events = []; S.again = []; S.bulk = S.foil = S.raw = S.rawV = 0; S.rush = S.fever = 0; S.rc = S.rr = 0; S.hot = null; S.hotAt = 60; S.tq = 0; S.cd = 0;
+  win = { cash: 0, rolls: 0, t: 0 }; recount(); dirty(); return g;
 }
 const awayCap = () => 3600 * (8 + 4 * pk('away'));
 function away(sec) { // the shop keeps going in one-minute steps, at a reduced pace
@@ -281,6 +305,6 @@ function away(sec) { // the shop keeps going in one-minute steps, at a reduced p
 const nextFlow = () => { const c = flow; flow = null; return c; }; // a card the crew really pulled, for the strip
 const drain = () => { const e = evs; evs = []; return e; };
 return { TIERS, GAMES, PERKS, STARS, TREE, NODE, PRESTIGE, SEASONS, JOBS, HOT, GOALS, SETTIERS, EVENTS, MILE, MILEPTS, BOX, packOwn, unpackOwn, loadIndex, loadGame, loaded, begin, tick, handRip, roll, one, odds, batch, mod, worth, rate, need, gradeAvg, grab, nodeCost, openNode, hireCost, licCost, perkCost, buyNode, hire, move, buyLic, buyPerk, show, showBonus, aim, tixGain, tixNext, offers, rotate, away, awayCap, share, drain, nextFlow, dirty,
-  stars, starNeed, gmDone, uniq, setCount, total, crowns, img, lv, has, pk, acct, acctNeed, upAcct, setEV, setCost, canSet, buySet, bestSet, ripSet, firstSet, routeCost, routeRate, buyRoute, reach, boxCost, openBox, singleCost, canSingle, buySingle, deck, skill, power, winP, canEvent, fee, enter, playGame, msCount, slots, running, repeating, repeat, SPARE, MPERKS, MBONUS, ABONUS, ACH, ACAT, mlv, mlvOf, mxpOf, mtotal, nach, packOf, progress, atLeast,
+  stars, starNeed, gmDone, uniq, setCount, total, crowns, img, lv, has, pk, acct, acctNeed, upAcct, setEV, setCost, canSet, buySet, bestSet, ripSet, firstSet, routeCost, routeRate, buyRoute, reach, boxCost, openBox, singleCost, canSingle, buySingle, deck, skill, power, winP, canEvent, fee, enter, playGame, msCount, slots, running, repeating, repeat, SPARE, FRANCHISE, LOCS, fp, chGain, fperkCost, buyFperk, locOffers, franchise, MPERKS, MBONUS, ABONUS, ACH, ACAT, mlv, mlvOf, mxpOf, mtotal, nach, packOf, progress, atLeast,
   get S() { return S; }, get SETS() { return SETS; }, get GS() { return GS; }, get byKey() { return byKey; }, get byId() { return byId; }, get perGame() { return perGame; }, get TOP() { return TOP; } };
 })();
