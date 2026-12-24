@@ -1,0 +1,6 @@
+// Cloudflare Workers: ripworks.app serves this folder as a plain static site, no Worker code.
+{
+  "name": "ripworks",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "." }
+}

@@ -1,0 +1,12 @@
+# Not part of the site: kept in the repo, never published to ripworks.app
+.git
+.gitignore
+.gdignore
+.nojekyll
+.assetsignore
+wrangler.jsonc
+README.md
+archive
+tests
+tools
+node_modules
