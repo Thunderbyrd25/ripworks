@@ -9,7 +9,7 @@ const usd = n => '$' + (n >= 100 && n < 1e6 ? Math.round(n).toLocaleString('en-U
 const chance = p => p >= .01 ? (p * 100).toFixed(1) + '%' : '1 in ' + (p < 1e-6 ? fmt(1 / p) : Math.round(1 / p).toLocaleString('en-US')), s_ = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 R.loadIndex(RIP_SETS, RIP_TOPS); globalThis.RIP_CARDS = R.loadGame;
 let S = null, tab = 'pulls', view = 'shop', page = 0, resetting = false, tipId = 'open', setG = 0, setT = 0, setK = 0, playG = 0, results = [];
-const waiting = {}, need = g => R.loaded(g) ? Promise.resolve() : waiting[g] = waiting[g] || new Promise((ok, no) => { const e = document.createElement('script'); e.src = `data/cards/${g}.js?v=15`; e.onload = ok; e.onerror = () => { delete waiting[g]; no(new Error('cards ' + g)); }; document.head.append(e); });
+const waiting = {}, need = g => R.loaded(g) ? Promise.resolve() : waiting[g] = waiting[g] || new Promise((ok, no) => { const e = document.createElement('script'); e.src = `data/cards/${g}.js?v=16`; e.onload = ok; e.onerror = () => { delete waiting[g]; no(new Error('cards ' + g)); }; document.head.append(e); });
 const tag = g => `<span class="tag" style="background:${R.GAMES[g].c};color:${R.GAMES[g].i}">${R.GAMES[g].s}</span>`, bar = f => `<span class="bar"><i style="width:${Math.min(100, f * 100)}%"></i></span>`;
 
 // saves
@@ -126,7 +126,7 @@ function trophies() {
 function toast(h, col) { const d = document.createElement('div'); d.className = 'toast'; if (col) d.style.setProperty('--t', col); d.innerHTML = h; $('toasts').append(d); while ($('toasts').children.length > 2) $('toasts').firstChild.remove(); setTimeout(() => d.remove(), 5000); }
 const hit = (c, nw) => toast(`${face(c)}<div><b>${esc(c.n)}</b>${R.TIERS[c.t].n}, ${usd(c.p)}${nw ? ', new' : ''}</div>`, R.TIERS[c.t].c);
 let ac; addEventListener('pointerdown', () => { try { ac = ac || new AudioContext(); } catch {} }, { once: true });
-function chime(t) { if (!ac || S.mute) return;[0, 4, 7, 12, 16].slice(0, t - 1).forEach((n, i) => { const o = ac.createOscillator(), v = ac.createGain(), at = ac.currentTime + i * .09; o.type = 'triangle'; o.frequency.value = 440 * 2 ** (n / 12); v.gain.setValueAtTime(.07, at); v.gain.exponentialRampToValueAtTime(.001, at + .5); o.connect(v).connect(ac.destination); o.start(at); o.stop(at + .5); }); }
+let lastCh = -1e9; function chime(t) { if (!ac || S.mute || document.hidden || ac.state !== 'running') return; /* nothing piles up while the tab is away */ const now = performance.now(); if (now - lastCh < 250) return; lastCh = now; /* a burst of pulls gives one chime, not a stack */[0, 4, 7, 12, 16].slice(0, t - 1).forEach((n, i) => { const o = ac.createOscillator(), v = ac.createGain(), at = ac.currentTime + i * .09; o.type = 'triangle'; o.frequency.value = 440 * 2 ** (n / 12); v.gain.setValueAtTime(.07, at); v.gain.exponentialRampToValueAtTime(.001, at + .5); o.connect(v).connect(ac.destination); o.start(at); o.stop(at + .5); }); }
 const dlg = $('dlg'), open = (h, f) => { dlg.innerHTML = h; if (!dlg.open) dlg.showModal(); if (f) f(); };
 dlg.onclick = e => { if (!dlg.dataset.stay && (e.target === dlg || e.target.closest('[data-close]'))) dlg.close(); }; dlg.oncancel = e => { if (dlg.dataset.stay) e.preventDefault(); };
 function detail(c) {
