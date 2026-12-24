@@ -82,4 +82,4 @@ dialog{background:var(--deep);color:var(--ink);border:0;border-radius:14px;paddi
 .qbar{display:inline-flex;align-items:center;gap:4px;font-weight:700;flex-wrap:wrap}.qbar button{min-height:36px;padding:4px 10px;background:#0004;font-weight:700}.qbar button.on{background:var(--gold);color:#222}
 #bulk{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 12px}#bulk small{color:var(--soft);flex-basis:100%}
 .set .act{display:contents}
-#tbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 20px}#tbar small{color:var(--soft)}#autoUp.on{background:var(--gold);color:#222;font-weight:800}#buyAll:not(.can){opacity:.6}
+#tbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 20px}#tbar small{color:var(--soft)}#tbar .autos{display:flex;flex-wrap:wrap;align-items:center;gap:6px}#tbar .autos b{margin-right:2px}#tbar .autos button{padding:6px 10px}#tbar .autos button.on{background:var(--gold);color:#222;font-weight:800}#buyAll:not(.can){opacity:.6}

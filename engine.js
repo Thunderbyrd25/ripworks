@@ -122,7 +122,7 @@ function loadGame(g, data, words) { if (words) for (const [, cs] of data) for (c
 }
 const loaded = g => GS[g].every(s => s.cards);
 const img = (c, big) => String(c.img).startsWith('https') ? c.img : c.img ? `https://www.cardrush-dm.jp/data/cardrush-dm/_/${c.img}.jpg` : `https://tcgplayer-cdn.tcgplayer.com/product/${c.id}_${big ? 'in_1000x1000' : '200w'}.jpg`;
-const fresh = () => ({ v: 3, cash: 0, life: 0, tix: 0, tixAll: 0, perk: {}, tree: {}, games: [], sets: {}, acct: {}, rip: 'auto', ripG: -1, own: {}, ms: {}, cp: 0, crew: 0, job: { rip: 0, rec: 0, play: 0, grade: 0, hunt: 0 }, balance: false, routes: 0, bulk: 0, foil: 0, raw: 0, rawV: 0, gems: 0, target: 0, lead: 0, shown: [], season: null, skill: {}, titles: {}, lucky: {}, ach: {}, fr: 0, ch: 0, chAll: 0, fperk: {}, loc: null, rotAll: 0, rs: {}, lab: [], mx: {}, mlv: {}, events: [], again: [], traded: 0, wins: 0, boxes: 0,
+const fresh = () => ({ v: 3, cash: 0, life: 0, tix: 0, tixAll: 0, perk: {}, tree: {}, games: [], sets: {}, acct: {}, rip: 'auto', ripG: -1, own: {}, ms: {}, cp: 0, crew: 0, job: { rip: 0, rec: 0, play: 0, grade: 0, hunt: 0 }, balance: false, routes: 0, bulk: 0, foil: 0, raw: 0, rawV: 0, gems: 0, target: 0, lead: 0, shown: [], season: null, skill: {}, titles: {}, lucky: {}, ach: {}, fr: 0, ch: 0, chAll: 0, fperk: {}, loc: null, rotAll: 0, rs: {}, lab: [], auto: {}, mx: {}, mlv: {}, events: [], again: [], traded: 0, wins: 0, boxes: 0,
   hand: 0, cd: 0, rolls: 0, foils: 0, tens: 0, hunted: 0, caught: 0, rot: 0, bestTier: -1, goal: 0, pulls: [], rush: 0, fever: 0, hotAt: 60, hot: null, rc: 0, rr: 0, played: 0, won: false, mute: false, news: 3, at: Date.now() });
 function begin(save) { // every licensed game must be loaded first
   const f = fresh(); let s = save; const old = s && s.v < 3;
@@ -164,12 +164,13 @@ const roll = (s, L) => one(s, tierRoll(L, s.t));
 const setEV = s => s.ev || (s.cards ? s.ev = odds(1, s.t).reduce((a, p, t) => { const P = s.pool[near(s, t)].filter(c => c !== TOP[s.g]); return a + p * (P.length ? P.reduce((x, c) => x + c.p, 0) / P.length : 0); }, 0) : 0); // average price of a card from this set
 let mineC = null; const mine = () => mineC || (mineC = Object.keys(S.sets).map(k => byKey.get(k)).filter(s => s.cards));
 const bestSet = () => best || (best = mine().reduce((a, s) => !a || setEV(s) > setEV(a) ? s : a, null));
+const gap = s => s.size - s.have - (TOP[s.g].s === s && !S.own[TOP[s.g].id] ? 1 : 0); // cards a set still misses that packs can give (the crown almost never drops)
 function ripSet() { // which set is being ripped right now
   if (byKey.has(S.rip) && S.sets[S.rip]) return byKey.get(S.rip); if (S.rip === 'best') return bestSet(); const L = mine(); if (S.rip === 'mix') return L[Math.random() * L.length | 0];
-  if (picked && pickT > S.played) return picked; pickT = S.played + 20; const O = L.filter(s => (S.ms[s.k] || 0) < 3); return picked = O.length ? O.sort((a, b) => a.t - b.t || b.have / b.size - a.have / a.size)[0] : bestSet(); // fill the binder: closest to done first
+  if (picked && pickT > S.played) return picked; pickT = S.played + 20; const O = L.filter(s => (S.ms[s.k] || 0) < 3); if (O.length) return picked = O.sort((a, b) => a.t - b.t || b.have / b.size - a.have / a.size)[0]; /* fill the binder: every set to 75%, lowest tier and closest to done first */ const F = L.filter(s => gap(s) > 0); return picked = F.length ? F.sort((a, b) => gap(a) - gap(b) || a.t - b.t)[0] : bestSet(); /* then finish them: fewest cards missing first */
 }
 const worth = c => c.p * mod().sell * (S.season === 'bulk' && c.t < 2 ? 5 : S.season === 'hits' && c.t > 3 ? 2 : 1) * (S.loc === 'tokyo' && jp(c.s) ? 3 : 1);
-function miles(s, quiet) { const f = s.have / s.size; let m = S.ms[s.k] || 0; while (m < 4 && f >= MILE[m]) { S.cp += MILEPTS[m] * (s.t + 1) * mod().cp; m++; S.ms[s.k] = m; starC[s.g] = -1; md = null; if (m === 3) picked = null; if (!quiet && (m === 2 || m === 4)) evs.push({ e: 'mile', s, m }); } }
+function miles(s, quiet) { const f = s.have / s.size; let m = S.ms[s.k] || 0; while (m < 4 && f >= MILE[m]) { S.cp += MILEPTS[m] * (s.t + 1) * mod().cp; m++; S.ms[s.k] = m; starC[s.g] = -1; md = null; if (m >= 3) picked = null; if (!quiet && (m === 2 || m === 4)) evs.push({ e: 'mile', s, m }); } }
 function log(c, w = 1, quiet, free) { // add w copies of a card
   const isNew = !S.own[c.id]; S.own[c.id] = (S.own[c.id] || 0) + w; c.s.copies += w; if (isNew && c.s.want === c) c.s.want = undefined; if (!free) { S.rolls += w; S.bulk += w; if (c.t >= 2) { S.raw += w; S.rawV += c.p * w; } }
   if (!free) S.mx[c.g] = (S.mx[c.g] || 0) + w; if (isNew) { uq++; perGame[c.g]++; c.s.have++; tierN[c.t]++; if (md && uq % 20 === 0) md = null; miles(c.s, quiet === 2); } if (c.t > S.bestTier) S.bestTier = c.t;
@@ -246,7 +247,7 @@ function work(dt) { // everything that runs by itself, for dt seconds
 function chores() { // slow automatic buying, once a second
   if (has('want') && ++choreN % 4 === 0) { const s = mine().filter(s => s.have < s.size); let n = 0; for (const x of s) for (const c of x.cards) if (n < 5 && !S.own[c.id] && canSingle(c) && singleCost(c) < S.cash * .01) { buySingle(c.id); n++; } }
   if (has('orders')) for (const g of S.games) for (const s of GS[g]) if (canSet(s) && setCost(s) < S.cash * .05) { buySet(s.k); break; }
-  if (S.autoUp && autoOpen()) buyAll(.5, 25); /* auto-buy keeps half the cash for sets and crew */ trades(); progress(++progN % 5 === 0);
+  autoBuy(); trades(); progress(++progN % 5 === 0);
 }
 function progress(all) { // mastery level-ups every second, achievements every few seconds
   for (const g of S.games) { const L = mlvOf(S.mx[g] || 0), o = mlv(g); if (L > o) { S.mlv[g] = L; md = null; evs.push({ e: 'mastery', g, L, perks: MPERKS.filter(p => p[0] > o && p[0] <= L) }); } }
@@ -287,6 +288,18 @@ const cheapNode = () => { let b = null, bc = Infinity; for (const n of TREE) if 
 function buyAll(frac = 1, most = 1000) { // cheapest upgrade first, while it costs at most frac of the cash
   let k = 0; for (; k < most; k++) { const x = cheapNode(); if (!x || x.c > S.cash * frac || !buyNode(x.n.id)) break; } return k; }
 const autoOpen = () => S.rotAll > 0 || S.fr > 0; // auto-buy opens with the first rotation
+const AUTO = { up: 'Upgrades', acct: 'Accounts', set: 'Sets', crew: 'Crew', route: 'Stores', perk: 'Perks' }, autoOn = k => k === 'up' ? !!S.autoUp : !!(S.auto && S.auto[k]);
+const autoCan = k => k === 'crew' ? has('hire') : k === 'route' ? has('supply') : k === 'perk' ? S.tixAll > 0 || S.rotAll > 0 : true;
+function autoSet(k, on) { if (k === 'up') S.autoUp = !!on; else { S.auto = S.auto || {}; if (on) S.auto[k] = 1; else delete S.auto[k]; } }
+function autoBuy() { // the auto-buy switches, once a second; each kind spends only part of the cash so none starves the rest
+  if (!autoOpen()) return; const on = k => autoOn(k) && autoCan(k);
+  if (on('acct')) for (const g of S.games) { const n = acctNeed(g); if (n && n.fee <= S.cash * .5) upAcct(g); }
+  if (on('set')) { const L = []; for (const g of S.games) for (const s of GS[g]) if (canSet(s)) L.push(s); L.sort((a, b) => setCost(a) - setCost(b)); for (const s of L.slice(0, 5)) if (setCost(s) > S.cash * .25 || !buySet(s.k)) break; }
+  if (on('up')) buyAll(.5, 25);
+  if (on('crew')) for (let k = 0; k < 5 && hireCost() <= S.cash * .1 && hire(); k++);
+  if (on('route')) for (let k = 0; k < 5 && routeCost() <= S.cash * .1 && buyRoute(); k++);
+  if (on('perk')) for (let k = 0; k < 20; k++) { const p = Object.keys(PRESTIGE).filter(x => !PRESTIGE[x].max || pk(x) < PRESTIGE[x].max).sort((a, b) => perkCost(a) - perkCost(b))[0]; if (!p || !buyPerk(p)) break; }
+}
 function hire(j = 'rip') { if (!has('hire') || !pay(hireCost())) return false; S.crew++; S.job[j]++; share(); return true; }
 function move(j, d) { if (!has(JOBS[j].need) || !has('hire')) return; S.balance = false; const o = JK.filter(k => k !== j && has(JOBS[k].need)); if (d > 0) { const from = o.filter(k => S.job[k]).sort((a, b) => S.job[b] - S.job[a])[0]; if (from) { S.job[from]--; S.job[j]++; } } else if (S.job[j] && o.length) { S.job[j]--; S.job[j === 'rip' ? o[0] : 'rip']++; } }
 function buyLic(g) { // its cards must be loaded before this
@@ -331,7 +344,7 @@ function away(sec) { // the shop keeps going in one-minute steps, at a reduced p
 }
 const nextFlow = () => { const c = flow; flow = null; return c; }; // a card the crew really pulled, for the strip
 const drain = () => { const e = evs; evs = []; return e; };
-return { TIERS, GAMES, PERKS, STARS, TREE, NODE, PRESTIGE, SEASONS, JOBS, HOT, GOALS, SETTIERS, EVENTS, MILE, MILEPTS, BOX, packOwn, unpackOwn, loadIndex, loadGame, loaded, begin, tick, handRip, roll, one, odds, batch, mod, worth, rate, need, gradeAvg, grab, nodeCost, openNode, cheapNode, buyAll, autoOpen, hireCost, licCost, perkCost, buyNode, hire, move, buyLic, buyPerk, show, showBonus, aim, tixGain, tixNext, offers, rotate, away, awayCap, share, drain, nextFlow, dirty,
+return { TIERS, GAMES, PERKS, STARS, TREE, NODE, PRESTIGE, SEASONS, JOBS, HOT, GOALS, SETTIERS, EVENTS, MILE, MILEPTS, BOX, packOwn, unpackOwn, loadIndex, loadGame, loaded, begin, tick, handRip, roll, one, odds, batch, mod, worth, rate, need, gradeAvg, grab, nodeCost, openNode, cheapNode, buyAll, autoOpen, AUTO, autoOn, autoCan, autoSet, autoBuy, gap, hireCost, licCost, perkCost, buyNode, hire, move, buyLic, buyPerk, show, showBonus, aim, tixGain, tixNext, offers, rotate, away, awayCap, share, drain, nextFlow, dirty,
   stars, starNeed, gmDone, uniq, setCount, total, crowns, img, lv, has, pk, acct, acctNeed, upAcct, setEV, setCost, canSet, buySet, bestSet, ripSet, firstSet, routeCost, routeRate, buyRoute, reach, boxCost, openBox, singleCost, canSingle, buySingle, buySingles, openBoxes, boxesLeft, deck, skill, power, winP, canEvent, fee, enter, playGame, msCount, slots, running, repeating, repeat, SPARE, FRANCHISE, LOCS, fp, chGain, fperkCost, buyFperk, locOffers, franchise, LAB, rl, labOpen, labSlots, labMax, labDur, labCan, studying, study, unstudy, labTick, MPERKS, MBONUS, ABONUS, ACH, ACAT, mlv, mlvOf, mxpOf, mtotal, nach, packOf, progress, atLeast,
   get S() { return S; }, get SETS() { return SETS; }, get GS() { return GS; }, get byKey() { return byKey; }, get byId() { return byId; }, get perGame() { return perGame; }, get TOP() { return TOP; } };
 })();
