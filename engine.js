@@ -208,6 +208,11 @@ function openBox(k) { // six cards you are missing; the crown card comes last
   const s = byKey.get(k); if (!s || s.kind !== 1 || !reach(s) || S.cp < boxCost(s)) return null; const miss = s.cards.filter(c => !S.own[c.id]); if (!miss.length) return null; S.cp -= boxCost(s); S.boxes++;
   const out = cheapFirst(miss).slice(0, BOX).map(c => ({ c, isNew: log(c, 1, true, true), v: 0 })); return { cards: out.sort((a, b) => a.c.p - b.c.p), s };
 }
+const boxesLeft = s => Math.ceil(s.cards.filter(c => !S.own[c.id]).length / BOX); // boxes until the mini set is complete
+function openBoxes(k, n) { const out = []; let s = null, m = 0; for (; m < n; m++) { const o = openBox(k); if (!o) break; out.push(...o.cards); s = o.s; } return m ? { cards: out.sort((a, b) => a.c.p - b.c.p), s, n: m } : null; } // several boxes at once
+function buySingles(ids, n = Infinity) { // cheapest first, until n are bought or the cash runs out
+  const L = ids.map(id => byId.get(id)).filter(c => c && canSingle(c)).sort((a, b) => singleCost(a) - singleCost(b)), got = []; let spent = 0; for (const c of L) { if (got.length >= n) break; const k = singleCost(c); if (k > S.cash) break; if (buySingle(c.id)) { got.push(c); spent += k; } } return { got, spent };
+}
 const singleCost = c => nice(Math.max(1, worth(c) * 60)), canSingle = c => has('singles') && !S.own[c.id] && c.s.kind === 0 && reach(c.s) && c.t <= 3 && c !== TOP[c.g];
 function buySingle(id, quiet) { const c = byId.get(id); if (!c || !canSingle(c) || !pay(singleCost(c))) return false; log(c, 1, quiet || true, true); if (!quiet) S.bought = (S.bought || 0) + 1; return true; }
 // --- player
@@ -323,6 +328,6 @@ function away(sec) { // the shop keeps going in one-minute steps, at a reduced p
 const nextFlow = () => { const c = flow; flow = null; return c; }; // a card the crew really pulled, for the strip
 const drain = () => { const e = evs; evs = []; return e; };
 return { TIERS, GAMES, PERKS, STARS, TREE, NODE, PRESTIGE, SEASONS, JOBS, HOT, GOALS, SETTIERS, EVENTS, MILE, MILEPTS, BOX, packOwn, unpackOwn, loadIndex, loadGame, loaded, begin, tick, handRip, roll, one, odds, batch, mod, worth, rate, need, gradeAvg, grab, nodeCost, openNode, hireCost, licCost, perkCost, buyNode, hire, move, buyLic, buyPerk, show, showBonus, aim, tixGain, tixNext, offers, rotate, away, awayCap, share, drain, nextFlow, dirty,
-  stars, starNeed, gmDone, uniq, setCount, total, crowns, img, lv, has, pk, acct, acctNeed, upAcct, setEV, setCost, canSet, buySet, bestSet, ripSet, firstSet, routeCost, routeRate, buyRoute, reach, boxCost, openBox, singleCost, canSingle, buySingle, deck, skill, power, winP, canEvent, fee, enter, playGame, msCount, slots, running, repeating, repeat, SPARE, FRANCHISE, LOCS, fp, chGain, fperkCost, buyFperk, locOffers, franchise, LAB, rl, labOpen, labSlots, labMax, labDur, labCan, studying, study, unstudy, labTick, MPERKS, MBONUS, ABONUS, ACH, ACAT, mlv, mlvOf, mxpOf, mtotal, nach, packOf, progress, atLeast,
+  stars, starNeed, gmDone, uniq, setCount, total, crowns, img, lv, has, pk, acct, acctNeed, upAcct, setEV, setCost, canSet, buySet, bestSet, ripSet, firstSet, routeCost, routeRate, buyRoute, reach, boxCost, openBox, singleCost, canSingle, buySingle, buySingles, openBoxes, boxesLeft, deck, skill, power, winP, canEvent, fee, enter, playGame, msCount, slots, running, repeating, repeat, SPARE, FRANCHISE, LOCS, fp, chGain, fperkCost, buyFperk, locOffers, franchise, LAB, rl, labOpen, labSlots, labMax, labDur, labCan, studying, study, unstudy, labTick, MPERKS, MBONUS, ABONUS, ACH, ACAT, mlv, mlvOf, mxpOf, mtotal, nach, packOf, progress, atLeast,
   get S() { return S; }, get SETS() { return SETS; }, get GS() { return GS; }, get byKey() { return byKey; }, get byId() { return byId; }, get perGame() { return perGame; }, get TOP() { return TOP; } };
 })();
