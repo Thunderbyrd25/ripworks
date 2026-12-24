@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Ripworks</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="An incremental factory game: print packs, rip them, and collect real trading cards ranked by market price.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='6' y='3' width='20' height='26' rx='3' fill='%23ff5a3c'/><path d='M6 9h20M6 24h20' stroke='%23fff' stroke-width='2'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css"></head><body>
+<header><h1>Ripworks</h1>
+<div class="stat big"><b id="cash">$0</b><span id="rate">$0 a minute</span></div>
+<div class="stat"><b id="rolls">0</b><span>cards ripped</span></div><div class="stat"><b id="luck">×1</b><span>luck</span></div>
+<div class="stat"><b id="owned">0</b><span id="ownedOf">in binder</span></div>
+<nav><button id="vFloor" class="on">Factory</button><button id="vBinder">Binder</button><button id="vMenu" aria-label="Settings">Settings</button></nav></header>
+<main id="floor">
+<section id="stage"><div id="wrap"><canvas id="cv" tabindex="0" aria-label="Factory floor"></canvas></div>
+<div id="hint"></div><div id="tools" role="toolbar" aria-label="Machines"></div></section>
+<aside>
+<div id="hand"><button id="rip"><i></i><strong>Rip a pack</strong><span id="ripNote">Free, by hand</span></button><div id="pulled"></div></div>
+<div id="inspect" hidden></div><div id="goal"></div>
+<div class="tabs" role="tablist"><button data-tab="pulls" class="on">Pulls</button><button data-tab="up">Upgrades</button><button data-tab="games">Games</button><button data-tab="rot">Rotation</button></div>
+<div id="panel"></div></aside></main>
+<main id="binder" hidden><div id="filters"><select id="fg" aria-label="Game"></select><select id="ft" aria-label="Tier"></select><select id="fo" aria-label="Show"><option value="all">All cards</option><option value="own">Owned</option><option value="miss">Missing</option></select>
+<select id="fs" aria-label="Sort"><option value="hi">Highest price</option><option value="lo">Lowest price</option><option value="az">Name</option><option value="n">Most copies</option></select><input id="fq" type="search" placeholder="Search name or set" aria-label="Search"></div>
+<div id="bsum"></div><div id="cards"></div><div id="pager"></div></main>
+<div id="toasts" aria-live="polite"></div><dialog id="dlg"></dialog>
+<script src="../../data/cards.js"></script><script src="engine.js"></script><script src="ui.js"></script></body></html>
