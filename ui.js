@@ -9,7 +9,7 @@ const usd = n => '$' + (n >= 100 && n < 1e6 ? Math.round(n).toLocaleString('en-U
 const chance = p => p >= .01 ? (p * 100).toFixed(1) + '%' : '1 in ' + (p < 1e-6 ? fmt(1 / p) : Math.round(1 / p).toLocaleString('en-US')), s_ = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 R.loadIndex(RIP_SETS, RIP_TOPS); globalThis.RIP_CARDS = R.loadGame;
 let S = null, tab = 'pulls', view = 'shop', page = 0, resetting = false, tipId = 'open', setG = 0, setT = 0, setK = 0, playG = 0, results = [];
-const waiting = {}, need = g => R.loaded(g) ? Promise.resolve() : waiting[g] = waiting[g] || new Promise((ok, no) => { const e = document.createElement('script'); e.src = `data/cards/${g}.js?v=14`; e.onload = ok; e.onerror = () => { delete waiting[g]; no(new Error('cards ' + g)); }; document.head.append(e); });
+const waiting = {}, need = g => R.loaded(g) ? Promise.resolve() : waiting[g] = waiting[g] || new Promise((ok, no) => { const e = document.createElement('script'); e.src = `data/cards/${g}.js?v=15`; e.onload = ok; e.onerror = () => { delete waiting[g]; no(new Error('cards ' + g)); }; document.head.append(e); });
 const tag = g => `<span class="tag" style="background:${R.GAMES[g].c};color:${R.GAMES[g].i}">${R.GAMES[g].s}</span>`, bar = f => `<span class="bar"><i style="width:${Math.min(100, f * 100)}%"></i></span>`;
 
 // saves
@@ -301,7 +301,8 @@ function stats() {
   const can = R.TREE.filter(n => R.openNode(n.id) && R.lv(n.id) < n.max && S.cash >= R.nodeCost(n.id)).length; $('nTree').textContent = can || '';
   $('boosts').innerHTML = (S.rush > 0 ? `<b>Rush hour ${Math.ceil(S.rush)}s</b>` : '') + (S.fever > 0 ? `<b>Lucky streak ${Math.ceil(S.fever)}s</b>` : ''); if (tab === 'lab' && view === 'shop') labLive(); if (tab === 'pulls' && view === 'shop' && !$('panel').matches(':hover') && pullSig !== sig()) panel();
 }
+if (!window.RIP_MOVING) (window.RIP_MOVE_IN || Promise.resolve()).then(() => { /* move.js: the old address is handing over, or a handed-over save is being stored */
 let raw = null; try { raw = localStorage.getItem(KEY); } catch {}
-boot(raw); setInterval(() => { if (S && document.hidden) advance(); }, 1000); addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); }); requestAnimationFrame(frame);
+boot(raw); if (window.RIP_MOVED) setTimeout(() => toast('<div><b>Welcome to ripworks.app</b>Your save came with you from the old address.</div>'), 1500); setInterval(() => { if (S && document.hidden) advance(); }, 1000); addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); }); requestAnimationFrame(frame); });
 }
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {}); // keeps card pictures and lists for later visits
