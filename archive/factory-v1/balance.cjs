@@ -1,5 +1,5 @@
 // A simple bot that plays for some hours and prints its progress: node balance.cjs [hours]
-require('../../data/cards.js'); require('./engine.js'); const R = Rip; R.load(CARD_ROWS); const S = R.begin(), hours = +process.argv[2] || 4, seen = {}; const t0 = Date.now();
+require('./cards.js'); require('./engine.js'); const R = Rip; R.load(CARD_ROWS); const S = R.begin(), hours = +process.argv[2] || 4, seen = {}; const t0 = Date.now();
 const L = []; for (let y = 5; y < 9; y += 2) for (let x = 0; x + 3 < 14; x += 5) L.push([x, y]); for (let x = 10; x < 11; x++) for (const y of [0, 2]) L.push([x, y]);
 const parts = (x, y) => [[x, y, 'mill', 0], [x + 1, y + 1, 'ink', 3], [x + 1, y, 'press', 0], [x + 2, y, 'ripper', 0], [x + 3, y, 'shop', 0]]; let line = 0, part = 0;
 const mark = (k, s) => { if (!seen[k]) { seen[k] = 1; console.log(`${(s / 60).toFixed(0).padStart(4)} min  ${k.padEnd(26)} cash/min ${(S.rc * 60).toFixed(0)}`); } };

@@ -1,5 +1,5 @@
 // node --test engine.test.cjs
-const test = require('node:test'), A = require('node:assert'); require('../../data/cards.js'); require('./engine.js'); const R = Rip; R.load(CARD_ROWS);
+const test = require('node:test'), A = require('node:assert'); require('./cards.js'); require('./engine.js'); const R = Rip; R.load(CARD_ROWS);
 const clear = cash => { const S = R.begin(); S.grid = {}; R.rebuild(); S.cash = cash; for (const u of R.UNLOCK) S.unl[u.id] = 1; S.goal = 99; return S; };
 const put = (x, y, t, d = 0) => { const r = R.place(x, y, t, d); A.equal(r, 'ok', `${t} at ${x},${y}: ${r}`); return R.cells[y * R.W + x]; };
 const run = s => { for (let i = 0; i < s * 30; i++) R.tick(1 / 30); };

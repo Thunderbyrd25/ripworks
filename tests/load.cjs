@@ -1,0 +1,2 @@
+// loads the engine and card data for tests: require('./load.cjs')(['0','1']) or () for every game
+module.exports = games => { if (process.env.RIP_TUNE) globalThis.RIP_TUNE = JSON.parse(process.env.RIP_TUNE); require('../data/sets.js'); require('../engine.js'); Rip.loadIndex(RIP_SETS, RIP_TOPS); globalThis.RIP_CARDS = Rip.loadGame; for (let g = 0; g < 15; g++) if (!games || games.includes(g)) require(`../data/cards/${g}.js`); return Rip; };
