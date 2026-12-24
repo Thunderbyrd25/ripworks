@@ -60,7 +60,36 @@ const GOALS = [ // text, progress, target, cash, and a hint (text or a function 
   ['Win your first locals', () => titles(0), 1, 3000], ['Open a mini set box', s => s.boxes, 1, 5000, 'Under Sets, choose Mini sets and spend collector points'], ['Unlock 10 sets', () => nsets, 10, 10000], ['Collect 300 different cards', () => uq, 300, 20000], ['License a second game', s => s.games.length, 2, 30000], ['Put a card on display', s => s.shown.length, 1, 40000, 'Open a card in your binder and choose Display it'], ['Reach an Out of print account', () => topAcct(), 2, 200000], ['Complete a whole set', () => msCount(4), 1, 500000], ['Find 3 perfect 10s', s => s.tens, 3, 500000, s => has('grade') ? 'Put crew on Grading. Some graded cards come back a perfect 10' : 'Buy the Grading room upgrade, then put crew on Grading'],
   ['Rotate the season', s => s.rot, 1, 5000, 'Open the Rotation tab in the shop once it offers tickets'], ['Win a regional', () => titles(1), 1, 1e6], ['Reach a Classic account', () => topAcct(), 3, 1e7], ['Hunt down a card', s => s.hunted, 1, 5e7, s => !has('hunt') ? 'Buy the Card hunters upgrade (after the Grading room). Hunters spend gems to find one card you pick' : !s.target ? 'Open any card in your binder and choose Hunt this card, then put crew on Hunting' : !s.job.hunt ? 'Put crew on Hunting in the shop. They spend gems from grading to find your card' : 'Your hunters are on it. Gems come from perfect 10s in grading'], ['Collect 2,000 different cards', () => uq, 2000, 1e8], ['Win nationals', () => titles(2), 1, 1e9], ['Reach a Vintage account', () => topAcct(), 4, 1e10], ['Unlock 100 sets', () => nsets, 100, 1e11], ['Own a crown card', () => crowns(), 1, 1e12, 'Crown cards are at the top of your binder. Hunt one down, or get very lucky'], ['Reach a Legendary account', () => topAcct(), 5, 1e13], ['Win Worlds', () => titles(3), 1, 1e14], ['Collect 10,000 different cards', () => uq, 10000, 1e15], ['License all 15 games', s => s.games.length, 15, 1e15], ['Own all 15 crown cards', () => crowns(), 15, 1e18]];
 
-let SETS = [], byKey = new Map(), GS = [], byId = new Map(), TOP = [], S, evs = [], uq = 0, nsets = 0, perGame = [], win, md = null, qt = 0, flow = null, choreN = 0, pickT = 0, picked = null, best = null, slow = 0;
+// game mastery: every card pulled from a game is one xp for it. Levels have no cap; each needs about 25% more cards than the last.
+const MBASE = 500, MSTEP = 1.25, MBONUS = .001; // MBONUS: sale prices per mastery level, summed over every game
+const mlvOf = xp => Math.floor(Math.log(1 + xp / MBASE) / Math.log(MSTEP) + 1e-9), mxpOf = L => MBASE * (Math.pow(MSTEP, L) - 1);
+const MPERKS = [[25, 'Regular', 'Its sets cost 25% less to unlock'], [50, 'Expert', 'One more card in every pack of it'], [75, 'Master', 'Its star bonus counts double'], [100, 'Legend', 'Its crown card drops ten times more often']];
+// achievements: each one adds ABONUS to sale prices, for good (luck compounds too hard, see tests/balance.cjs)
+const ABONUS = .003, ACH = [], ACAT = [];
+const ach = (cat, id, n, d, have, need) => { if (!ACAT.includes(cat)) ACAT.push(cat); ACH.push({ cat, id, n, d, have, need }); };
+const big = v => v >= 1e6 ? (v >= 1e9 ? v / 1e9 + ' billion' : v / 1e6 + ' million') : v.toLocaleString('en-US');
+[100, 500, 1000, 2500, 5000, 10000, 25000, 50000, 100000, 200000, 300000].forEach((v, i) => ach('Collector', 'uq' + i, ['First binder', 'Getting serious', 'Four figures', 'Shoebox', 'Long boxes', 'Ten thousand', 'Card room', 'Warehouse', 'Six figures', 'Archive', 'Library of everything'][i], `Collect ${big(v)} different cards`, () => uq, v));
+[1, 5, 10, 25, 50, 100, 250, 500, 1000, 2000].forEach((v, i) => ach('Completionist', 'done' + i, ['Master set', 'High five', 'Ten complete', 'Shelf of sets', 'Fifty complete', 'A hundred complete', 'Quarter thousand', 'Five hundred complete', 'A thousand complete', 'Completionist'][i], `Complete ${big(v)} ${v === 1 ? 'set' : 'sets'}`, () => msCount(4), v));
+[[3, 'Holo', [10, 100, 1000, 5000]], [4, 'Ultra', [5, 50, 500, 2500]], [5, 'Chase', [1, 10, 100, 500]], [6, 'Grail', [1, 10, 50]], [7, 'Museum', [1, 5, 25]]].forEach(([t, nm, L]) => L.forEach((v, i) => ach('Big hits', `t${t}-${i}`, `${nm} ${['hunter', 'collector', 'hoarder', 'baron'][i]}`, `Own ${big(v)} different ${nm} or better cards`, () => atLeast(t), v)));
+[1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10, 1e11, 1e12].forEach((v, i) => ach('Ripper', 'roll' + i, ['Torn wrappers', 'Busy hands', 'Pack fiend', 'A million cards', 'Ten million', 'Hundred million', 'A billion cards', 'Ten billion', 'Card mountain', 'A trillion cards'][i], `Pull ${big(v)} cards`, s => s.rolls, v));
+[2, 5, 10, 15].forEach((v, i) => ach('Licences', 'lic' + i, ['Second game', 'Five games', 'Ten games', 'Every game'][i], `License ${v} card games`, s => s.games.length, v));
+[1, 5, 15].forEach((v, i) => ach('Licences', 'leg' + i, ['Legendary account', 'Five legends', 'Legend of all games'][i], `Open a Legendary account in ${v} ${v === 1 ? 'game' : 'games'}`, s => Object.values(s.acct).filter(a => a >= 5).length, v));
+[1, 5, 15, 30, 60].forEach((v, i) => ach('Competitor', 'ti' + i, ['First trophy', 'Five titles', 'Fifteen titles', 'Thirty titles', 'Every title'][i], `Win ${v} different ${v === 1 ? 'title' : 'titles'} (an event in a game)`, s => Object.keys(s.titles).length, v));
+[1, 5, 15].forEach((v, i) => ach('Competitor', 'wo' + i, ['World champion', 'Five-time world champion', 'Champion of everything'][i], `Win Worlds in ${v} ${v === 1 ? 'game' : 'games'}`, () => titles(3), v));
+[100, 1000, 1e4].forEach((v, i) => ach('Competitor', 'rw' + i, ['Grinder', 'Road warrior', 'Circuit legend'][i], `Win ${big(v)} rounds`, s => s.wins, v));
+[10, 100, 1000, 1e4, 1e5].forEach((v, i) => ach('Grading', 'ten' + i, ['Gem mint', 'Slab stack', 'Pop report', 'Ten thousand tens', 'Perfect forever'][i], `Get ${big(v)} perfect 10s`, s => s.tens, v));
+[1, 10, 50, 200].forEach((v, i) => ach('Grading', 'hu' + i, ['Bounty', 'Tracker', 'Bloodhound', 'Card finder general'][i], `Hunt down ${v} ${v === 1 ? 'card' : 'cards'}`, s => s.hunted, v));
+[10, 100, 1000, 1e4].forEach((v, i) => ach('Luck', 'gp' + i, ['Gold digger', 'Gold rush', 'Midas', 'Golden age'][i], `Catch ${big(v)} golden packs`, s => s.caught, v));
+[1, 5, 10, 25, 50, 100].forEach((v, i) => ach('Seasons', 'rot' + i, ['New season', 'Five seasons', 'Ten seasons', 'Quarter century', 'Fifty seasons', 'A hundred seasons'][i], `Rotate ${v} ${v === 1 ? 'time' : 'times'}`, s => s.rot, v));
+[1, 3, 5, 10, 15].forEach((v, i) => ach('Crowns', 'cr' + i, ['Crowned', 'Three crowns', 'Five crowns', 'Ten crowns', 'Every crown'][i], `Own ${v} crown ${v === 1 ? 'card' : 'cards'}`, () => crowns(), v));
+[['2010', 'Retro'], ['2005', 'Old school'], ['2000', 'Last century'], ['1997', 'The early days']].forEach(([y, nm], i) => ach('History', 'old' + i, nm, `Complete a set released before ${y}`, () => doneBefore(y), 1));
+[25, 100, 250, 500, 1000].forEach((v, i) => ach('Mastery', 'ml' + i, ['Apprentice', 'Journeyman', 'Veteran', 'Grandmaster', 'Mastery itself'][i], `Reach ${v} mastery levels across all games`, () => mtotal(), v));
+MPERKS.forEach(([L, nm], i) => ach('Mastery', 'mp' + i, `${nm} of one`, `Get one game to mastery level ${L}`, () => mtop(), L));
+[100, 1000, 1e4].forEach((v, i) => ach('Trading', 'tr' + i, ['Trade night regular', 'Wheeler-dealer', 'Market maker'][i], `Trade for ${big(v)} cards`, s => s.traded, v));
+[1, 10, 100].forEach((v, i) => ach('Trading', 'sg' + i, ['Off the counter', 'Regular customer', 'Singles fiend'][i], `Buy ${v} ${v === 1 ? 'single' : 'singles'}`, s => s.bought || 0, v));
+const ACHI = Object.fromEntries(ACH.map(a => [a.id, a]));
+
+let progN = 0, SETS = [], byKey = new Map(), GS = [], byId = new Map(), TOP = [], S, evs = [], uq = 0, nsets = 0, perGame = [], win, md = null, qt = 0, flow = null, choreN = 0, pickT = 0, picked = null, best = null, slow = 0;
 const tierOf = p => { let t = 0; while (t < 7 && p >= TIERS[t + 1].from) t++; return t; };
 // saves: owned cards as one string, each id as the step from the last one, then .count when there is more than one, all in base 36
 const packOwn = own => { let last = 0, out = []; for (const k in own) { const id = +k, n = own[k]; if (!n) continue; out.push((id - last).toString(36) + (n > 1 ? '.' + Math.floor(n).toString(36) : '')); last = id; } return out.join(' '); }; // number keys always come out in rising order
@@ -75,7 +104,7 @@ function loadGame(g, data, words) { if (words) for (const [, cs] of data) for (c
 }
 const loaded = g => GS[g].every(s => s.cards);
 const img = (c, big) => String(c.img).startsWith('https') ? c.img : c.img ? `https://www.cardrush-dm.jp/data/cardrush-dm/_/${c.img}.jpg` : `https://tcgplayer-cdn.tcgplayer.com/product/${c.id}_${big ? 'in_1000x1000' : '200w'}.jpg`;
-const fresh = () => ({ v: 3, cash: 0, life: 0, tix: 0, tixAll: 0, perk: {}, tree: {}, games: [], sets: {}, acct: {}, rip: 'auto', ripG: -1, own: {}, ms: {}, cp: 0, crew: 0, job: { rip: 0, rec: 0, play: 0, grade: 0, hunt: 0 }, balance: false, routes: 0, bulk: 0, foil: 0, raw: 0, rawV: 0, gems: 0, target: 0, lead: 0, shown: [], season: null, skill: {}, titles: {}, lucky: {}, events: [], again: [], traded: 0, wins: 0, boxes: 0,
+const fresh = () => ({ v: 3, cash: 0, life: 0, tix: 0, tixAll: 0, perk: {}, tree: {}, games: [], sets: {}, acct: {}, rip: 'auto', ripG: -1, own: {}, ms: {}, cp: 0, crew: 0, job: { rip: 0, rec: 0, play: 0, grade: 0, hunt: 0 }, balance: false, routes: 0, bulk: 0, foil: 0, raw: 0, rawV: 0, gems: 0, target: 0, lead: 0, shown: [], season: null, skill: {}, titles: {}, lucky: {}, ach: {}, mx: {}, mlv: {}, events: [], again: [], traded: 0, wins: 0, boxes: 0,
   hand: 0, cd: 0, rolls: 0, foils: 0, tens: 0, hunted: 0, caught: 0, rot: 0, bestTier: -1, goal: 0, pulls: [], rush: 0, fever: 0, hotAt: 60, hot: null, rc: 0, rr: 0, played: 0, won: false, mute: false, news: 3, at: Date.now() });
 function begin(save) { // every licensed game must be loaded first
   const f = fresh(); let s = save; const old = s && s.v < 3;
@@ -83,20 +112,23 @@ function begin(save) { // every licensed game must be loaded first
   S = Object.assign(f, s || {}); S.v = 3; S.job = Object.assign({ rip: 0, rec: 0, play: 0, grade: 0, hunt: 0 }, S.job); S.shown = S.shown.filter(id => byId.has(id)); S.pulls = S.pulls.filter(p => byId.has(p[0])); if (S.target && !byId.has(S.target)) S.target = 0;
   if (!Array.isArray(S.events)) S.events = []; if (S.event) S.events.push(S.event); delete S.event; if (s && !s.lucky) S.lucky = Object.fromEntries(Object.keys(S.titles).map(k => [k, 1])); if (!Array.isArray(S.again) || typeof S.again[0] === 'number') S.again = S.again && S.again.length ? [S.again] : []; // saves from before the pro team had one event and one repeat
   for (const k in S.sets) if (!byKey.has(k) || byKey.get(k).kind) delete S.sets[k]; if (!['auto', 'best', 'mix'].includes(S.rip) && !S.sets[S.rip]) S.rip = 'auto'; for (const g of S.games) if (!GS[g].some(s => S.sets[s.k])) S.sets[firstSet(g).k] = 1;
-  evs = []; win = { cash: 0, rolls: 0, t: 0 }; qt = slow = 0; dirty(); recount(); if (old) { for (const x of SETS) miles(x, true); evs = []; } return S;
+  evs = []; win = { cash: 0, rolls: 0, t: 0 }; qt = slow = 0; dirty(); recount(); if (s && !s.mx) for (const g of S.games) S.mx[g] = perGame[g] * 5; for (const g in S.mx) S.mlv[g] = mlvOf(S.mx[g]); if (old) { for (const x of SETS) miles(x, true); evs = []; } return S;
 }
-function recount() { starC.length = 0; uq = 0; perGame = GAMES.map(() => 0); for (const x of SETS) { x.have = x.copies = 0; x.want = undefined; } for (const id in S.own) { const c = byId.get(+id); if (c) { uq++; perGame[c.g]++; c.s.have++; c.s.copies += S.own[id]; } } nsets = Object.keys(S.sets).length; }
+const tierN = Array(8).fill(0), atLeast = t => tierN.slice(t).reduce((a, b) => a + b, 0); // different cards owned, by tier
+function recount() { starC.length = 0; uq = 0; tierN.fill(0); perGame = GAMES.map(() => 0); for (const x of SETS) { x.have = x.copies = 0; x.want = undefined; } for (const id in S.own) { const c = byId.get(+id); if (c) { uq++; perGame[c.g]++; c.s.have++; c.s.copies += S.own[id]; tierN[c.t]++; } } nsets = Object.keys(S.sets).length; }
 const firstSet = g => { const L = GS[g].filter(s => s.kind === 0 && s.t === 0 && s.size >= 40 && s.size <= 300); return (L.length ? L : GS[g].filter(s => s.kind === 0)).reduce((a, s) => s.date > a.date ? s : a); };
 const uniq = () => uq, setCount = () => nsets, total = g => GS[g].reduce((a, s) => a + s.size, 0), crowns = () => TOP.filter(c => S.own[c.id]).length, msCount = n => { let k = 0; for (const x in S.ms) if (S.ms[x] >= n) k++; return k; };
 const acct = g => S.acct[g] || 0, topAcct = () => Math.max(0, ...Object.values(S.acct)), titles = l => { let n = 0; for (const k in S.titles) if (+k.split('-')[1] === l) n++; return n; };
 const gmDone = g => GS[g].reduce((a, s) => a + ((S.ms[s.k] || 0) >= 3 ? 1 : 0), 0), starNeed = (g, i) => Math.max(i + 1, Math.ceil(GS[g].length * STARS[i])), starC = [], stars = g => { if (starC[g] >= 0) return starC[g]; const d = gmDone(g); let n = 0; while (n < 5 && d >= starNeed(g, n)) n++; return starC[g] = n; };
+const mlv = g => S.mlv[g] || 0, mtotal = () => { let n = 0; for (const g in S.mlv) n += S.mlv[g]; return n; }, mtop = () => Math.max(0, ...Object.values(S.mlv)), nach = () => Object.keys(S.ach).length;
+const doneBefore = y => { let n = 0; for (const k in S.ms) if (S.ms[k] >= 4) { const s = byKey.get(k); if (s && s.date && s.date < y) n++; } return n; };
 const lv = k => S.tree[k] || 0, has = k => lv(k) > 0, pk = k => S.perk[k] || 0;
 const showBonus = c => PERKS[GAMES[c.g].k][1] * .5 * (c.t + 1);
 function mod() {
   if (md) return md; const f = {}; const add = (k, v) => f[k] = (f[k] || 0) + v; for (const n of TREE) if (lv(n.id)) for (const k in n.fx) add(k, n.fx[k] * lv(n.id));
-  const b = k => 1 + (f[k] || 0), g = {}; for (const i of S.games) { const k = GAMES[i].k; g[k] = (g[k] || 0) + stars(i) * PERKS[k][1]; } for (const id of S.shown) { const c = byId.get(id), k = GAMES[c.g].k; g[k] = (g[k] || 0) + showBonus(c); }
+  const b = k => 1 + (f[k] || 0), g = {}; for (const i of S.games) { const k = GAMES[i].k; g[k] = (g[k] || 0) + stars(i) * PERKS[k][1] * (mlv(i) >= 75 ? 2 : 1); } for (const id of S.shown) { const c = byId.get(id), k = GAMES[c.g].k; g[k] = (g[k] || 0) + showBonus(c); }
   const p = k => 1 + (g[k] || 0), se = k => S.season === k, bind = .03 * Math.sqrt(uq) * b('binder'), tro = 1 + .03 * Object.keys(S.lucky).length;
-  return md = { sell: b('sell') * p('sell') * (1 + .5 * pk('sell')) * (1 + bind) * (1 + .05 * S.tixAll) * (1 + (has('chain') ? Math.min(.5, .01 * S.routes) : 0)), bind, luck: b('luck') * p('luck') * tro * (1 + .2 * pk('luck')) * (S.fever > 0 ? 4 : 1), speed: b('speed') * p('speed') * (1 + .25 * pk('speed')) * (S.rush > 0 ? 7 : 1),
+  return md = { sell: b('sell') * p('sell') * (1 + .5 * pk('sell')) * (1 + bind) * (1 + .05 * S.tixAll) * (1 + (has('chain') ? Math.min(.5, .01 * S.routes) : 0)) * (1 + MBONUS * mtotal()) * (1 + ABONUS * nach()), bind, luck: b('luck') * p('luck') * tro * (1 + .2 * pk('luck')) * (S.fever > 0 ? 4 : 1), speed: b('speed') * p('speed') * (1 + .25 * pk('speed')) * (S.rush > 0 ? 7 : 1),
     pack: (5 + (f.pack || 0)) * (has('twin') ? 2 : 1), team: 1 + (f.team || 0), trades: has('trade') ? .1 * Math.pow(2, f.swap || 0) : 0, boost: 30, handT: 2.4 / (b('hand') * p('hand')), foil: 3 * b('foil') * p('foil') * (se('foil') ? 2 : 1), rec: b('rec'), gspd: b('gspd'), gradeval: b('gradeval') * p('gradeval'), ten: Math.min(.75, (.1 + (f.ten || 0) + (g.ten || 0)) * (se('grade') ? 2 : 1)), hunt: b('hunt'), haggle: 1 - (f.haggle || 0),
     cheap: Math.max(.2, (1 - (f.cheap || 0)) * (1 - Math.min(.6, g.cheap || 0)) * (se('crew') ? .6 : 1)), hot: b('hot') * (se('gold') ? 2 : 1), away: .5 + (f.away || 0), slots: has('display') ? 3 + (f.slots || 0) : 0, gem: 1 + .5 * pk('gem'), cp: b('cp') * (se('binder') ? 2 : 1), route: b('route'), terms: 1 - (f.terms || 0), deck: b('deck') * (se('play') ? 1.5 : 1), promo: f.promo || 0 };
 }
@@ -106,7 +138,7 @@ const dirty = () => { md = mineC = null; picked = best = null; };
 const ageOdds = a => TUNE.A + (1 - TUNE.A) * a / 5;
 const odds = (L, a = 0) => { const w = TIERS.map((t, i) => t.w * Math.pow(L, i * TUNE.X) * Math.pow(ageOdds(a), Math.max(0, i - 2))), s = w.reduce((a, b) => a + b); return w.map(x => x / s); };
 const near = (s, t) => { for (let i = t; i >= 0; i--) if (s.pool[i].length) return i; for (let i = t + 1; i < 8; i++) if (s.pool[i].length) return i; return 0; }; // sets without cheap cards start at their cheapest tier
-function one(s, t, keep = .002) { const P = s.pool[near(s, t)], c = P[Math.random() * P.length | 0]; if (c !== TOP[s.g] || Math.random() < keep || s.cards.length < 2) return c; const r = s.cards[Math.random() * s.cards.length | 0]; return r === c ? s.cards.find(x => x !== c) : r; } // crown cards almost never drop
+function one(s, t, keep = .002) { if (mlv(s.g) >= 100) keep *= 10; const P = s.pool[near(s, t)], c = P[Math.random() * P.length | 0]; if (c !== TOP[s.g] || Math.random() < keep || s.cards.length < 2) return c; const r = s.cards[Math.random() * s.cards.length | 0]; return r === c ? s.cards.find(x => x !== c) : r; } // crown cards almost never drop
 const cheapFirst = L => L.map(c => [c === TOP[c.g] ? 1e9 : -Math.log(1 - Math.random()) / Math.sqrt(TIERS[c.t].w), c]).sort((a, b) => a[0] - b[0]).map(x => x[1]); // shuffled, but dear cards tend to come last
 const tierRoll = (L, a) => { const o = odds(L, a); let r = Math.random(), t = 0; while (t < 7 && (r -= o[t]) > 0) t++; return t; };
 const roll = (s, L) => one(s, tierRoll(L, s.t));
@@ -121,25 +153,26 @@ const worth = c => c.p * mod().sell * (S.season === 'bulk' && c.t < 2 ? 5 : S.se
 function miles(s, quiet) { const f = s.have / s.size; let m = S.ms[s.k] || 0; while (m < 4 && f >= MILE[m]) { S.cp += MILEPTS[m] * (s.t + 1) * mod().cp; m++; S.ms[s.k] = m; starC[s.g] = -1; md = null; if (m === 3) picked = null; if (!quiet && (m === 2 || m === 4)) evs.push({ e: 'mile', s, m }); } }
 function log(c, w = 1, quiet, free) { // add w copies of a card
   const isNew = !S.own[c.id]; S.own[c.id] = (S.own[c.id] || 0) + w; c.s.copies += w; if (isNew && c.s.want === c) c.s.want = undefined; if (!free) { S.rolls += w; S.bulk += w; if (c.t >= 2) { S.raw += w; S.rawV += c.p * w; } }
-  if (isNew) { uq++; perGame[c.g]++; c.s.have++; if (md && uq % 20 === 0) md = null; miles(c.s, quiet === 2); } if (c.t > S.bestTier) S.bestTier = c.t;
+  if (!free) S.mx[c.g] = (S.mx[c.g] || 0) + w; if (isNew) { uq++; perGame[c.g]++; c.s.have++; tierN[c.t]++; if (md && uq % 20 === 0) md = null; miles(c.s, quiet === 2); } if (c.t > S.bestTier) S.bestTier = c.t;
   if (c.t >= 3 || isNew) { S.pulls.unshift([c.id, isNew ? 1 : 0]); if (S.pulls.length > 20) S.pulls.pop(); }
   if (!quiet && (c.t >= 6 || (c.t >= 5 && isNew))) evs.push({ e: 'hit', c, isNew }); return isNew;
 }
 const earn = v => { S.cash += v; S.life += v; win.cash += v; };
 function poisson(m) { if (m > 30) { let z = 0; for (let i = 0; i < 12; i++) z += Math.random(); return Math.max(0, Math.round(m + (z - 6) * Math.sqrt(m))); } const L = Math.exp(-m); let k = 0, p = Math.random(); while (p > L) { k++; p *= Math.random(); } return k; }
 function batch(n, L, cap = 12, quiet) { // roll about n cards at once; common tiers are sampled so any speed stays cheap
-  const s = ripSet(); if (!s) return { cash: 0, cnt: 0 }; const o = odds(L, s.t); let cash = 0, cnt = 0; for (let t = 0; t < 8; t++) { const k = poisson(n * o[t]); if (!k) continue; const m = Math.min(k, t >= 5 ? Math.max(cap, 60) : cap), w = k / m; cnt += k; for (let i = 0; i < m; i++) { const c = one(s, t); log(c, Math.floor(w) + (Math.random() < w % 1 ? 1 : 0) || 1, quiet); cash += worth(c) * w; if (Math.random() < .3 || !flow || c.t > 3) flow = c; } }
+  const s = ripSet(); if (!s) return { cash: 0, cnt: 0 }; n *= packOf(s) / mod().pack; /* mastery Expert: a bigger pack for that game */ const o = odds(L, s.t); let cash = 0, cnt = 0; for (let t = 0; t < 8; t++) { const k = poisson(n * o[t]); if (!k) continue; const m = Math.min(k, t >= 5 ? Math.max(cap, 60) : cap), w = k / m; cnt += k; for (let i = 0; i < m; i++) { const c = one(s, t); log(c, Math.floor(w) + (Math.random() < w % 1 ? 1 : 0) || 1, quiet); cash += worth(c) * w; if (Math.random() < .3 || !flow || c.t > 3) flow = c; } }
   earn(cash); win.rolls += cnt; return { cash, cnt };
 }
+const packOf = s => mod().pack + (mlv(s.g) >= 50 ? (has('twin') ? 2 : 1) : 0); // cards per pack of this set
 const godCard = (s, L) => one(s, Math.max(3, tierRoll(L, s.t))); // a card from a god pack: Holo or better
-function godBatch(n, L) { const s = ripSet(); if (!s || n <= 0) return; const m = Math.min(60, Math.ceil(n)), w = n / m; let cash = 0; for (let i = 0; i < m; i++) { const c = godCard(s, L); log(c, Math.floor(w) + (Math.random() < w % 1 ? 1 : 0) || 1); cash += worth(c) * w; } earn(cash); win.rolls += n; }
+function godBatch(n, L) { const s = ripSet(); if (!s || n <= 0) return; n *= packOf(s) / mod().pack; const m = Math.min(60, Math.ceil(n)), w = n / m; let cash = 0; for (let i = 0; i < m; i++) { const c = godCard(s, L); log(c, Math.floor(w) + (Math.random() < w % 1 ? 1 : 0) || 1); cash += worth(c) * w; } earn(cash); win.rolls += n; }
 function handRip(min = 0) { // one pack, shown card by card
   if (S.cd > 0 && !min) return null; const s = ripSet(); if (!s) return null; if (!min) S.cd = mod().handT; S.hand++; const out = [], f = S.foil >= 1 && has('recycle'); if (f) { S.foil--; S.foils++; } const L = mod().luck * (f ? mod().foil : 1), god = has('godp') && Math.random() < .02;
-  for (let i = 0; i < mod().pack; i++) { const c = min && !i ? one(s, Math.max(min, tierRoll(L * 3, s.t))) : god ? godCard(s, L) : roll(s, L), v = worth(c), isNew = log(c, 1, true); earn(v); win.rolls++; out.push({ c, isNew, v }); } return { cards: out.sort((a, b) => a.c.p - b.c.p), foil: f, god, s };
+  for (let i = 0, k = packOf(s); i < k; i++) { const c = min && !i ? one(s, Math.max(min, tierRoll(L * 3, s.t))) : god ? godCard(s, L) : roll(s, L), v = worth(c), isNew = log(c, 1, true); earn(v); win.rolls++; out.push({ c, isNew, v }); } return { cards: out.sort((a, b) => a.c.p - b.c.p), foil: f, god, s };
 }
 // --- distributor
 const taper = (g, n, at, late) => Math.pow(g, Math.max(0, Math.min(n, at))) * Math.pow(late, Math.max(0, n - at)); // steep growth that eases off late, so the ending stays in reach
-const tierCost = (ev, t) => nice(Math.max(15, ev * TUNE.S0 * Math.pow(TUNE.S, Math.pow(t, TUNE.Q)) * (1 + nsets * .1) * mod().terms)), setCost = s => tierCost(setEV(s), s.t);
+const tierCost = (ev, t) => nice(Math.max(15, ev * TUNE.S0 * Math.pow(TUNE.S, Math.pow(t, TUNE.Q)) * (1 + nsets * .1) * mod().terms)), setCost = s => mlv(s.g) >= 25 ? nice(tierCost(setEV(s), s.t) * .75) : tierCost(setEV(s), s.t);
 const canSet = s => s.kind === 0 && !S.sets[s.k] && S.games.includes(s.g) && s.t <= acct(s.g);
 function buySet(k) { const s = byKey.get(k); if (!s || !canSet(s) || !pay(setCost(s))) return false; S.sets[k] = 1; nsets++; dirty(); return true; }
 function acctNeed(g) { // what the distributor wants before the next account level
@@ -189,7 +222,11 @@ function work(dt) { // everything that runs by itself, for dt seconds
 function chores() { // slow automatic buying, once a second
   if (has('want') && ++choreN % 4 === 0) { const s = mine().filter(s => s.have < s.size); let n = 0; for (const x of s) for (const c of x.cards) if (n < 5 && !S.own[c.id] && canSingle(c) && singleCost(c) < S.cash * .01) { buySingle(c.id); n++; } }
   if (has('orders')) for (const g of S.games) for (const s of GS[g]) if (canSet(s) && setCost(s) < S.cash * .05) { buySet(s.k); break; }
-  trades();
+  trades(); progress(++progN % 5 === 0);
+}
+function progress(all) { // mastery level-ups every second, achievements every few seconds
+  for (const g of S.games) { const L = mlvOf(S.mx[g] || 0), o = mlv(g); if (L > o) { S.mlv[g] = L; md = null; evs.push({ e: 'mastery', g, L, perks: MPERKS.filter(p => p[0] > o && p[0] <= L) }); } }
+  if (!all) return; const got = []; for (const a of ACH) if (!S.ach[a.id] && a.have(S) >= a.need) { S.ach[a.id] = 1; got.push(a); } if (got.length) { md = null; evs.push({ e: 'ach', got }); }
 }
 function trades() { // trade night: spare copies from a set buy the cheapest card it is missing, closest-to-done sets first
   if (!mod().trades) return; /* trades a second, saved up between calls */ S.tq = (S.tq || 0) + mod().trades; let n = Math.floor(S.tq + 1e-9); S.tq = Math.max(0, S.tq - n); if (!n) return; const C = []; for (const g of S.games) for (const s of GS[g]) if (s.cards && s.have && s.have < s.size && s.copies - s.have >= SPARE[0]) C.push(s); C.sort((a, b) => b.have / b.size - a.have / a.size);
@@ -244,6 +281,6 @@ function away(sec) { // the shop keeps going in one-minute steps, at a reduced p
 const nextFlow = () => { const c = flow; flow = null; return c; }; // a card the crew really pulled, for the strip
 const drain = () => { const e = evs; evs = []; return e; };
 return { TIERS, GAMES, PERKS, STARS, TREE, NODE, PRESTIGE, SEASONS, JOBS, HOT, GOALS, SETTIERS, EVENTS, MILE, MILEPTS, BOX, packOwn, unpackOwn, loadIndex, loadGame, loaded, begin, tick, handRip, roll, one, odds, batch, mod, worth, rate, need, gradeAvg, grab, nodeCost, openNode, hireCost, licCost, perkCost, buyNode, hire, move, buyLic, buyPerk, show, showBonus, aim, tixGain, tixNext, offers, rotate, away, awayCap, share, drain, nextFlow, dirty,
-  stars, starNeed, gmDone, uniq, setCount, total, crowns, img, lv, has, pk, acct, acctNeed, upAcct, setEV, setCost, canSet, buySet, bestSet, ripSet, firstSet, routeCost, routeRate, buyRoute, reach, boxCost, openBox, singleCost, canSingle, buySingle, deck, skill, power, winP, canEvent, fee, enter, playGame, msCount, slots, running, repeating, repeat, SPARE,
+  stars, starNeed, gmDone, uniq, setCount, total, crowns, img, lv, has, pk, acct, acctNeed, upAcct, setEV, setCost, canSet, buySet, bestSet, ripSet, firstSet, routeCost, routeRate, buyRoute, reach, boxCost, openBox, singleCost, canSingle, buySingle, deck, skill, power, winP, canEvent, fee, enter, playGame, msCount, slots, running, repeating, repeat, SPARE, MPERKS, MBONUS, ABONUS, ACH, ACAT, mlv, mlvOf, mxpOf, mtotal, nach, packOf, progress, atLeast,
   get S() { return S; }, get SETS() { return SETS; }, get GS() { return GS; }, get byKey() { return byKey; }, get byId() { return byId; }, get perGame() { return perGame; }, get TOP() { return TOP; } };
 })();
