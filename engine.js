@@ -246,7 +246,7 @@ function work(dt) { // everything that runs by itself, for dt seconds
 function chores() { // slow automatic buying, once a second
   if (has('want') && ++choreN % 4 === 0) { const s = mine().filter(s => s.have < s.size); let n = 0; for (const x of s) for (const c of x.cards) if (n < 5 && !S.own[c.id] && canSingle(c) && singleCost(c) < S.cash * .01) { buySingle(c.id); n++; } }
   if (has('orders')) for (const g of S.games) for (const s of GS[g]) if (canSet(s) && setCost(s) < S.cash * .05) { buySet(s.k); break; }
-  trades(); progress(++progN % 5 === 0);
+  if (S.autoUp && autoOpen()) buyAll(.5, 25); /* auto-buy keeps half the cash for sets and crew */ trades(); progress(++progN % 5 === 0);
 }
 function progress(all) { // mastery level-ups every second, achievements every few seconds
   for (const g of S.games) { const L = mlvOf(S.mx[g] || 0), o = mlv(g); if (L > o) { S.mlv[g] = L; md = null; evs.push({ e: 'mastery', g, L, perks: MPERKS.filter(p => p[0] > o && p[0] <= L) }); } }
@@ -283,6 +283,10 @@ const nodeCost = id => Math.ceil(NODE[id].cost * Math.pow(NODE[id].g, lv(id))), 
 const licCost = () => nice(2000 * taper(TUNE.L, S.games.length - 1, 9, 4)), perkCost = k => PRESTIGE[k].cost * (pk(k) + 1);
 const pay = c => S.cash >= c && (S.cash -= c, true);
 function buyNode(id) { if (!openNode(id) || lv(id) >= NODE[id].max || !pay(nodeCost(id))) return false; S.tree[id] = lv(id) + 1; dirty(); if (id === 'hire' && !S.crew) { S.crew = 1; S.job.rip = 1; } if (id === 'manager') S.balance = true; return true; }
+const cheapNode = () => { let b = null, bc = Infinity; for (const n of TREE) if (openNode(n.id) && lv(n.id) < n.max) { const c = nodeCost(n.id); if (c < bc) { bc = c; b = n; } } return b && { n: b, c: bc }; };
+function buyAll(frac = 1, most = 1000) { // cheapest upgrade first, while it costs at most frac of the cash
+  let k = 0; for (; k < most; k++) { const x = cheapNode(); if (!x || x.c > S.cash * frac || !buyNode(x.n.id)) break; } return k; }
+const autoOpen = () => S.rotAll > 0 || S.fr > 0; // auto-buy opens with the first rotation
 function hire(j = 'rip') { if (!has('hire') || !pay(hireCost())) return false; S.crew++; S.job[j]++; share(); return true; }
 function move(j, d) { if (!has(JOBS[j].need) || !has('hire')) return; S.balance = false; const o = JK.filter(k => k !== j && has(JOBS[k].need)); if (d > 0) { const from = o.filter(k => S.job[k]).sort((a, b) => S.job[b] - S.job[a])[0]; if (from) { S.job[from]--; S.job[j]++; } } else if (S.job[j] && o.length) { S.job[j]--; S.job[j === 'rip' ? o[0] : 'rip']++; } }
 function buyLic(g) { // its cards must be loaded before this
@@ -327,7 +331,7 @@ function away(sec) { // the shop keeps going in one-minute steps, at a reduced p
 }
 const nextFlow = () => { const c = flow; flow = null; return c; }; // a card the crew really pulled, for the strip
 const drain = () => { const e = evs; evs = []; return e; };
-return { TIERS, GAMES, PERKS, STARS, TREE, NODE, PRESTIGE, SEASONS, JOBS, HOT, GOALS, SETTIERS, EVENTS, MILE, MILEPTS, BOX, packOwn, unpackOwn, loadIndex, loadGame, loaded, begin, tick, handRip, roll, one, odds, batch, mod, worth, rate, need, gradeAvg, grab, nodeCost, openNode, hireCost, licCost, perkCost, buyNode, hire, move, buyLic, buyPerk, show, showBonus, aim, tixGain, tixNext, offers, rotate, away, awayCap, share, drain, nextFlow, dirty,
+return { TIERS, GAMES, PERKS, STARS, TREE, NODE, PRESTIGE, SEASONS, JOBS, HOT, GOALS, SETTIERS, EVENTS, MILE, MILEPTS, BOX, packOwn, unpackOwn, loadIndex, loadGame, loaded, begin, tick, handRip, roll, one, odds, batch, mod, worth, rate, need, gradeAvg, grab, nodeCost, openNode, cheapNode, buyAll, autoOpen, hireCost, licCost, perkCost, buyNode, hire, move, buyLic, buyPerk, show, showBonus, aim, tixGain, tixNext, offers, rotate, away, awayCap, share, drain, nextFlow, dirty,
   stars, starNeed, gmDone, uniq, setCount, total, crowns, img, lv, has, pk, acct, acctNeed, upAcct, setEV, setCost, canSet, buySet, bestSet, ripSet, firstSet, routeCost, routeRate, buyRoute, reach, boxCost, openBox, singleCost, canSingle, buySingle, buySingles, openBoxes, boxesLeft, deck, skill, power, winP, canEvent, fee, enter, playGame, msCount, slots, running, repeating, repeat, SPARE, FRANCHISE, LOCS, fp, chGain, fperkCost, buyFperk, locOffers, franchise, LAB, rl, labOpen, labSlots, labMax, labDur, labCan, studying, study, unstudy, labTick, MPERKS, MBONUS, ABONUS, ACH, ACAT, mlv, mlvOf, mxpOf, mtotal, nach, packOf, progress, atLeast,
   get S() { return S; }, get SETS() { return SETS; }, get GS() { return GS; }, get byKey() { return byKey; }, get byId() { return byId; }, get perGame() { return perGame; }, get TOP() { return TOP; } };
 })();
