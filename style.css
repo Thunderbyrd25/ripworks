@@ -149,3 +149,5 @@ body.lite #pulled .hit{box-shadow:0 0 0 3px var(--t)}
 .sauto button{padding:6px 12px}
 .sauto button.on{background:var(--gold);color:#222;font-weight:800}
 .sauto small{color:var(--soft)}
+.vname{font-style:normal;font-weight:800;background:var(--v);color:#1a1020;border-radius:5px;padding:0 5px;margin-right:4px}
+.vnote{color:var(--soft);font-size:14px;margin:0 0 6px}
