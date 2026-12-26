@@ -145,3 +145,7 @@ body.lite #pulled .hit{box-shadow:0 0 0 3px var(--t)}
 .vnode button{align-self:flex-start;padding:6px 16px}
 @media (max-width:900px){.vcols{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:560px){.vcols{grid-template-columns:1fr}}
+.sauto{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:8px 0}
+.sauto button{padding:6px 12px}
+.sauto button.on{background:var(--gold);color:#222;font-weight:800}
+.sauto small{color:var(--soft)}
