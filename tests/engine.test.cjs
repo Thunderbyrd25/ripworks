@@ -195,3 +195,10 @@ test('ticket and charter perks buy in bulk', () => { const S = start(1e9); const
   const f = Object.keys(R.FRANCHISE).find(k => R.FRANCHISE[k].max === 10); S.ch = 1e6; A.equal(R.buyPerks(f, 100, 1), 10); A.equal(S.fperk[f], 10); });
 test('cash never runs past what numbers can hold', () => { const S = start(1e9); S.cash = Infinity; S.life = NaN; R.tick(.1); A.equal(S.cash, 1e300); A.equal(S.life, 0); });
 test('ticket perks soften past fifty levels', () => { const S = start(1e9); S.tix = 326358879; const n = R.buyPerks('sell', Infinity); A.ok(n > 150 && n < 300, 'about two hundred levels, not 25,000: ' + n); A.equal(R.perkCost('sell') > 1e6, true); });
+test('relics: secret conditions, digging through bulk, kept for good', () => { let S = start(1e9); A.equal(R.nrel(), 0); A.equal(R.RELICS.length, 24); A.equal(new Set(R.RELICS.map(r => r.id)).size, 24, 'unique ids');
+  const s0 = R.mod().sell; S.bulk = 999; A.equal(R.dig(), 0, 'a dig costs 1000 bulk'); S.bulk = 1e6; A.equal(R.dig(), 1); A.equal(S.bulk, 1e6 - 1000); A.ok(S.rel.wrapper, 'the first relic is one dig down'); A.ok(R.digCost() > 1000, 'each dig costs more');
+  A.ok(Math.abs(R.mod().sell / s0 - (1 + R.DIGB)) < 1e-9, 'a dig adds to sale prices'); A.ok(R.drain().some(e => e.e === 'relic' && e.r.id === 'wrapper'), 'the find is announced');
+  S.bulk = 1e12; const n = R.dig(Infinity); A.ok(n > 30, 'digs as deep as the bulk allows: ' + n); A.ok(S.rel.capsule && S.rel.misprint);
+  const l0 = R.mod().luck; S.caught = 1000; R.relicCheck(); A.ok(S.rel.wrap, 'golden wrapper'); A.ok(Math.abs(R.mod().luck / l0 - 1.1) < 1e-9);
+  S.rolls = 1e7; S.tens = 5000; S.won = true; R.relicCheck(); A.ok(S.rel.clip && S.rel.loupe && S.rel.jewel); A.ok(!S.rel.ribbon, 'still secret');
+  const T = R.begin(JSON.parse(JSON.stringify(S))); A.ok(T.rel.jewel && T.dig === S.dig, 'saved'); R.rotate('foil'); A.ok(T.rel.jewel && T.dig > 30, 'kept through a rotation'); });

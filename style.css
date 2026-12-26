@@ -169,3 +169,5 @@ button.vchip.sel{opacity:1;outline:2px solid #fff;outline-offset:1px}
 #ident{padding:16px 20px}#ident .set.done{opacity:.6}#ident .idu{margin:6px 0 8px 18px;padding:0;font-size:13px}#ident .next{display:flex;gap:14px;align-items:center;justify-content:space-between;margin:10px 0}#hype{margin-left:8px}#hype button i{font-style:normal;opacity:.8;font-size:12px}#hype .pw{color:#ff7ad9}
 #ident .set{display:flex;flex-direction:column;gap:6px;grid-template-rows:none}#ident .set>*{margin:0}#ident .set .btns{margin-top:auto}
 #ident .set h3,#ident .set p{min-height:0}
+
+#relics .dig{display:flex;gap:14px;align-items:center;justify-content:space-between;background:var(--deep);border-radius:8px;padding:12px 14px;margin:10px 0}.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-bottom:18px}.rel{background:var(--deep);border-radius:8px;padding:10px;display:grid;gap:3px;opacity:.7;border-left:4px solid #556}.rel.got{opacity:1;border-left-color:#ffd84d}.rel i{font-size:12px;opacity:.8}.rel span{font-size:13px}
