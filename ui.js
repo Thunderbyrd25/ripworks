@@ -9,7 +9,7 @@ const usd = n => '$' + (n >= 100 && n < 1e6 ? Math.round(n).toLocaleString('en-U
 const chance = p => p >= .01 ? (p * 100).toFixed(1) + '%' : '1 in ' + (p < 1e-6 ? fmt(1 / p) : Math.round(1 / p).toLocaleString('en-US')), s_ = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 R.loadIndex(RIP_SETS, RIP_TOPS); globalThis.RIP_CARDS = R.loadGame;
 let S = null, tab = 'pulls', view = 'shop', page = 0, resetting = false, tipId = 'open', setG = 0, setT = 0, setK = 0, playG = 0, results = [];
-const waiting = {}, need = g => R.loaded(g) ? Promise.resolve() : waiting[g] = waiting[g] || new Promise((ok, no) => { const e = document.createElement('script'); e.src = `data/cards/${g}.js?v=36`; e.onload = ok; e.onerror = () => { delete waiting[g]; no(new Error('cards ' + g)); }; document.head.append(e); });
+const waiting = {}, need = g => R.loaded(g) ? Promise.resolve() : waiting[g] = waiting[g] || new Promise((ok, no) => { const e = document.createElement('script'); e.src = `data/cards/${g}.js?v=37`; e.onload = ok; e.onerror = () => { delete waiting[g]; no(new Error('cards ' + g)); }; document.head.append(e); });
 const tag = g => `<span class="tag" style="background:${R.GAMES[g].c};color:${R.GAMES[g].i}">${R.GAMES[g].s}</span>`, bar = f => `<span class="bar"><i style="width:${Math.min(100, f * 100)}%"></i></span>`;
 
 // saves
