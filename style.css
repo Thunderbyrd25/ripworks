@@ -171,3 +171,5 @@ button.vchip.sel{opacity:1;outline:2px solid #fff;outline-offset:1px}
 #ident .set h3,#ident .set p{min-height:0}
 
 #relics .dig{display:flex;gap:14px;align-items:center;justify-content:space-between;background:var(--deep);border-radius:8px;padding:12px 14px;margin:10px 0}.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-bottom:18px}.rel{background:var(--deep);border-radius:8px;padding:10px;display:grid;gap:3px;opacity:.7;border-left:4px solid #556}.rel.got{opacity:1;border-left-color:#ffd84d}.rel i{font-size:12px;opacity:.8}.rel span{font-size:13px}
+
+.chnow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#3a1d4a;border-radius:8px;padding:10px;margin:8px 0}.chnow small{flex:1 1 200px}.chrow{cursor:default}.chrow .stars{color:#ffd84d;font-weight:400}.chpick{display:block;margin:10px 0}.chpick select{max-width:100%;margin-top:4px;display:block}.chb{color:#ff7ad9}
