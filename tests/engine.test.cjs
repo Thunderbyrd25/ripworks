@@ -165,3 +165,7 @@ test('crown quests and version hunting', () => { let S = start(1e15); const C = 
   A.ok(!R.aim(cr.id, 2), 'version hunting needs the vault upgrade'); S.rotAll = 1; Object.assign(S, { vch: 1e6, tix: 1e5, ch: 1e5, cp: 1e9, gems: 1e12 }); R.buyVt('v_vhunt'); A.ok(R.aim(cr.id, 2)); A.equal(S.tver, 2); A.ok(R.need(cr) > R.need(cr, 0), 'a version costs more gems');
   S.job.hunt = 1e5; S.crew = 1e5; S.tree.hunt = 1; R.dirty(); for (let i = 0; i < 4000 && S.target; i++) R.tick(.25); A.ok(R.verOf(cr) & 2, 'the hunters found it in foil'); A.ok(!S.target && !S.tver);
   for (const c of C) { S.own[c.id] = 1; S.ver[c.id] = (S.ver[c.id] || 0) | 1; } const v = S.vchAll; for (let i = 0; i < 6; i++) R.tick(1); A.ok(S.ach.cq0, 'every crown in reverse foil'); A.ok(S.vchAll >= v + R.CQV[0], 'paid vouchers'); });
+test('fill my binder aims: museum, restorations, sets not donated', () => { let S = start(1e12); const L = R.GS[0].filter(s => s.kind === 0 && s.size > 20 && s.size < 200).slice(0, 3); S.sets = {}; for (const s of L) S.sets[s.k] = 1; own(S, L[1]); own(S, L[2], .5); S.tree.museum = 1; S.mus[L[0].k] = 1; S = R.begin(S); S.rip = 'auto'; S.fill = .5;
+  S.ffoc = 'restore'; R.dirty(); A.equal(R.ripSet().k, L[0].k, 'the exhibit'); A.equal(R.fillWhy(), 'restore');
+  S.ffoc = 'new'; R.dirty(); A.equal(R.ripSet().k, L[2].k, 'a set never donated, even past the slider'); 
+  S.ffoc = 'museum'; R.dirty(); const x = R.ripSet(); A.equal(R.fillWhy(), 'museum'); A.ok(R.musGapP(x) > 0); });
