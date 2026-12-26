@@ -58,7 +58,7 @@ dialog{background:var(--deep);color:var(--ink);border:0;border-radius:14px;paddi
 #load{position:fixed;inset:0;display:grid;place-content:center;background:var(--bg);font-size:20px;z-index:9;padding:20px;text-align:center}#fs2{max-width:260px}
 #sBar{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;justify-content:space-between;margin:12px 0}#sBar p{margin:0}#sBar label{white-space:nowrap}
 #coach{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);width:min(430px,calc(100vw - 20px));background:var(--ink);color:#0a2a2f;border-radius:14px;padding:14px 18px;z-index:4;box-shadow:0 8px 0 #04181b88;animation:rise .3s}#coach b{font-size:18px}#coach p{margin:4px 0 0}#coach .btns{margin-top:10px}#coach button:not(.go){background:#d9e4de}@keyframes rise{from{opacity:0}}
-.point{animation:point 1.4s infinite}@keyframes point{0%,100%{box-shadow:0 0 0 3px #fff}50%{box-shadow:0 0 0 9px #ffffff55}}
+.point{box-shadow:0 0 0 3px #fff}.point:not(#gold){position:relative}.point::after{content:"";position:absolute;inset:-3px;border-radius:inherit;box-shadow:0 0 0 6px #ffffff55;pointer-events:none;animation:point 1.4s infinite;will-change:opacity}@keyframes point{0%,100%{opacity:0}50%{opacity:1}}
 #help{max-height:62vh;overflow-y:auto;padding-right:10px;margin-top:12px}#help details{border-top:2px solid var(--line);padding:4px 0}#help summary{cursor:pointer;font-weight:800;padding:10px 0;font-size:17px}#help p{margin:0 0 10px;max-width:65ch}#help ul{margin:0 0 10px;padding-left:20px}
 .cell{display:flex;flex-direction:column;gap:6px}.cell .slot{width:100%}.buy{padding:6px 8px;font-size:15px;min-height:40px}
 #counter{margin:14px 0}
