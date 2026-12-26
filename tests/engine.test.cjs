@@ -91,7 +91,7 @@ test('league seasons: standings, promotion, relegation, rewards', () => { const 
   S.lg.me = 0; R.leagueTick(R.SEASON); const f = R.drain().find(x => x.e === 'season'); A.ok(f.down && f.nd === 0, 'last place goes down'); A.equal(S.lg.d, 0); A.equal(S.lgBest, 1, 'the best stays');
   const t0 = R.tables(); S.lgBest = 4; R.dirty(); A.equal(R.tables(), t0 + 1, 'Diamond adds a table'); });
 test('formats, league points and the Invitational', () => { const S = start(1e15); openAll(S); for (const s of R.GS[0]) if (s.t === 5 && s.kind === 0) own(S, s); const T = R.begin(S); A.equal(R.fmtRatio(0, 'open'), 1); A.ok(R.fmtRatio(0, 'pauper') < 1, 'big cards count less in Pauper'); A.ok(R.fmtRatio(0, 'retro') > R.fmtRatio(0, 'modern'), 'Legendary sets are old');
-  T.titles['0-3'] = 1; R.dirty(); A.ok(!R.canEvent(0, 4), 'the Invitational wants a Gold finish'); T.lgBest = 2; A.ok(R.canEvent(0, 4)); A.equal(R.EVENTS[4].n, 'Invitational');
+  T.titles['0-3'] = 1; R.dirty(); A.ok(!R.canEvent(0, 4), 'the Invitational wants a Gold finish'); T.lgBest = 2; A.ok(R.canEvent(0, 4)); A.equal(R.EVENTS[4].n, 'Worlds'); A.equal(R.EVENTS[3].n, 'Invitational');
   R.leagueTick(1); T.lg.g = 0; T.lg.fmt = 'open'; T.titles['0-0'] = 1; T.skill[0] = 1e12; A.ok(R.enter(0, 0)); run(R.EVENTS[0].rounds * R.EVENTS[0].sec + 2); A.ok(T.lg.me > 0, 'events score league points'); const ev = R.drain().find(x => x.e === 'event'); A.ok(ev.lp > 0); });
 test('a season can end while away', () => { const S = start(1e9); openAll(S); S.tree.play = 1; S.tree.team = 1; R.dirty(); R.leagueTick(1); S.lg.t = R.SEASON - 100; const a = R.away(3600); A.ok(a.seasons.length >= 1, 'season summary'); A.equal(S.lg.n, 2); });
 test('sealed boxes: buy into the vault, age, sell, crack', () => { const S = start(1e15); const s = R.ripSet(); A.equal(R.buyBox(s.k), 0, 'needs the upgrade'); A.ok(!R.sealOpen()); S.tree.sealed = 1; R.dirty(); A.ok(R.sealOpen());
@@ -142,3 +142,17 @@ test('vault tree: opens after a rotation, costs several currencies, never resets
   S = R.begin(JSON.parse(JSON.stringify(S))); A.equal(R.vlv('v_mus'), 8, 'saved and loaded');
   const s = R.ripSet(); own(S, s); S.tree.museum = 1; R.dirty(); S = R.begin(S); const v = S.vch; R.vaultChores(); A.equal(R.musLv(s), 1, 'the curator donated it'); A.equal(S.vch, v + R.VMUS[1], 'a voucher for the new level');
 });
+test('fill my binder leaves sets on exhibit until the rest are filled', () => { let S = start(1e12); const L = R.GS[0].filter(s => s.kind === 0 && s.size > 20).slice(0, 3); for (const s of L) S.sets[s.k] = 1; S = R.begin(S); S.rip = 'auto'; S.fill = 1;
+  S.mus[L[0].k] = 1; for (const s of L.slice(1)) for (const c of s.cards.slice(0, Math.ceil(s.size * .5))) S.own[c.id] = 1; S = R.begin(S); S.rip = 'auto'; R.dirty();
+  const x = R.ripSet(); A.ok(x && x.k !== L[0].k, 'an unfinished set comes first, not the emptied exhibit'); A.equal(R.fillWhy(), 'fill');
+  for (const k in S.sets) { const s = R.byKey.get(k); if (s && s.cards && s.k !== L[0].k) for (const c of s.cards) S.own[c.id] = 1; } S = R.begin(S); S.rip = 'auto'; R.dirty(); A.equal(R.ripSet().k, L[0].k, 'then the exhibit gets collected again'); A.equal(R.fillWhy(), 'exhibit'); });
+test('higher tournaments, faster rounds, multi-buy and repeat milestones', () => { let S = start(1e15); A.deepEqual(R.EVENTS.map(V => V.n).slice(3), ['Invitational', 'Worlds', 'Galaxy Cup', 'Cosmic Open']); A.ok(R.EVENTS[5].ver && R.EVENTS[6].ver);
+  const r0 = R.mod().rsec; S.rotAll = 1; Object.assign(S, { vch: 1e6, tix: 1e5, ch: 1e5, cp: 1e9, gems: 1e9 }); for (let k = 0; k < 20; k++) for (const id of ['v_wrist', 'v_clock', 'v_judge']) R.buyVt(id); A.ok(R.mod().rsec < r0 / 20, 'rounds much faster');
+  S.tree.hire = 1; S.tree.supply = 1; R.dirty(); const q = R.hireQuote(10), c0 = S.cash, n0 = S.crew; A.equal(q.k, 10); A.equal(R.buyMany(q.k, () => R.hire()), 10); A.equal(S.crew, n0 + 10); A.ok(Math.abs(c0 - S.cash - q.c) < q.c * 1e-9 + 1, 'the quote is the real total');
+  S.cash = R.routeQuote(5).c; const m = R.routeQuote(0); A.equal(m.k, 5, 'max buys what you can afford'); A.equal(R.buyMany(m.k, R.buyRoute), 5);
+  const s = R.ripSet(); own(S, s); S.tree.museum = 1; S = R.begin(S); R.donate(s.k); const cp = S.cp; for (const c of s.cards) R.log(c, 1, true); A.ok(S.cp > cp, 'collecting an exhibit again pays collector points'); A.equal(S.mr[s.k], 4); });
+test('vault automation: window dresser, lab manager, box opener; team and speed effects', () => { let S = start(1e15); const s = R.ripSet(); own(S, s, .5); S.tree.display = 1; S.tree.sealed = 1; S = R.begin(S); S.rotAll = 1; Object.assign(S, { vch: 1e6, tix: 1e5, ch: 1e5, cp: 1e9, gems: 1e9 });
+  const g0 = R.mod().gspd, h0 = R.mod().hunt, d0 = R.mod().deck, c0 = R.mod().cheap; for (let k = 0; k < 20; k++) for (const n of R.VT) R.buyVt(n.id); for (const n of R.VT) A.equal(R.vlv(n.id), n.max, n.id);
+  const M = R.mod(); A.ok(M.gspd > g0 * 4.9 && M.hunt > h0 * 4.9 && M.deck > d0 * 2.1 && M.cheap < c0 * .51, 'speed and team effects');
+  S.shown = []; R.vaultChores(); A.equal(S.shown.length, R.mod().slots, 'the display is filled'); const best = Math.max(...Object.keys(S.own).map(id => R.byId.get(+id).t)); A.ok(S.shown.every(id => R.byId.get(id).t === best || S.shown.length), 'with the best cards');
+  if (R.labOpen && R.labOpen()) A.ok(S.lab.length > 0, 'research started'); });

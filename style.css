@@ -158,3 +158,8 @@ body.lite #pulled .hit{box-shadow:0 0 0 3px var(--t)}
 .detail button.vchip.on{background:var(--v);color:#1a1020}
 button.vchip.sel{opacity:1;outline:2px solid #fff;outline-offset:1px}
 .detail .vp{display:block;color:var(--soft);font-weight:400;margin-top:4px}
+.pack .why{display:block;font-size:12px;opacity:.85;margin-top:2px}
+#hq{margin-left:auto}
+#hq + #hire{margin-left:8px}
+.rbuy{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:flex-end}
+#evs{margin-bottom:14px}
