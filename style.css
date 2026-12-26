@@ -151,3 +151,10 @@ body.lite #pulled .hit{box-shadow:0 0 0 3px var(--t)}
 .sauto small{color:var(--soft)}
 .vname{font-style:normal;font-weight:800;background:var(--v);color:#1a1020;border-radius:5px;padding:0 5px;margin-right:4px}
 .vnote{color:var(--soft);font-size:14px;margin:0 0 6px}
+.detail .card.dlook{border:0;border-radius:12px;aspect-ratio:auto;background:none;align-self:start}
+.detail .card.dlook img{width:100%;display:block;border-radius:12px}
+.detail .card.dlook.slab{box-shadow:0 0 0 6px #e8eef0,0 0 0 9px #9aa7ab;margin:9px}
+.detail button.vchip{font:inherit;font-size:13px;font-weight:600;cursor:pointer;background:none;line-height:1.5;padding:0 7px;border-radius:10px;border:1px solid var(--v);color:var(--v);min-height:0;box-shadow:none;margin:1px}
+.detail button.vchip.on{background:var(--v);color:#1a1020}
+button.vchip.sel{opacity:1;outline:2px solid #fff;outline-offset:1px}
+.detail .vp{display:block;color:var(--soft);font-weight:400;margin-top:4px}
