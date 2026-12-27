@@ -547,12 +547,12 @@ const AUTO = { up: 'Upgrades', acct: 'Accounts', set: 'Sets', crew: 'Crew', rout
 const autoCan = k => k === 'crew' ? has('hire') : k === 'route' ? has('supply') : k === 'perk' ? S.tixAll > 0 || S.rotAll > 0 : true;
 function autoSet(k, on) { if (k === 'up') S.autoUp = !!on; else { S.auto = S.auto || {}; if (on) S.auto[k] = 1; else delete S.auto[k]; } }
 function autoBuy() { // the auto-buy switches, once a second; each kind spends only part of the cash so none starves the rest
-  if (!autoOpen()) return; const on = k => autoOn(k) && autoCan(k);
+  const open = autoOpen(), on = k => autoOn(k) && autoCan(k) && (open || k === 'crew' || k === 'route'); /* crew and stores can be switched on from the start, beside their buttons */
   if (on('acct')) for (const g of S.games) { const n = acctNeed(g); if (n && n.fee <= S.cash * .5) upAcct(g); }
   if (on('set')) { const L = []; for (const g of S.games) for (const s of GS[g]) if (canSet(s)) L.push(s); L.sort((a, b) => setCost(a) - setCost(b)); for (const s of L.slice(0, 5)) if (setCost(s) > S.cash * .25 || !buySet(s.k)) break; }
   if (on('up')) buyAll(.5, 25);
-  if (on('crew')) for (let k = 0; k < 5 && hireCost() <= S.cash * .1 && hire(); k++);
-  if (on('route')) for (let k = 0; k < 5 && routeCost() <= S.cash * .1 && buyRoute(); k++);
+  if (on('crew')) for (let k = 0; k < 100 && hireCost() <= S.cash * .1 && hire(); k++);
+  if (on('route')) for (let k = 0; k < 100 && routeCost() <= S.cash * .1 && buyRoute(); k++);
   if (on('perk')) for (let k = 0; k < 20; k++) { const p = Object.keys(PRESTIGE).filter(x => !PRESTIGE[x].max || pk(x) < PRESTIGE[x].max).sort((a, b) => perkCost(a) - perkCost(b))[0]; if (!p || !buyPerk(p)) break; }
 }
 function hire(j = 'rip') { if (!has('hire') || chOn('nocrew') || !pay(hireCost())) return false; S.crew++; S.job[j]++; share(); return true; }
