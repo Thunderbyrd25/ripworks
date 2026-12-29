@@ -180,3 +180,5 @@ button.vchip.sel{opacity:1;outline:2px solid #fff;outline-offset:1px}
 .card::before,.card::after{animation-play-state:paused}#pulled .card::before,#pulled .card::after,.detail .card::before,.detail .card::after,#dLook::before,#dLook::after{animation-play-state:running}body.lite .card::before,body.lite .card::after{animation:none!important}
 
 .pv{background:#0003;border-left:3px solid var(--gold);padding:6px 10px;border-radius:6px}.ms,.next ul.ms{display:block;list-style:none;padding:0;margin:4px 0}.ms li{margin:3px 0;opacity:.6}.ms li.ok{opacity:1}
+body:not([data-v=shop]) #toasts{left:auto;right:20px}#toasts{transition:opacity .15s}#toasts.peek{opacity:.12}
+@media(max-width:560px){body:not([data-v=shop]) #toasts{right:10px}}
